@@ -282,7 +282,7 @@ details.method li b{color:var(--ink);font-weight:600}
       <div class="kpis k4" id="loanKpis" style="margin-top:12px"></div>
       <div class="row r-2">
         <div class="panel">
-          <div class="ph"><div><h2>Funcionários da prefeitura trabalhando na UNIFICADA, por dia</h2><p>Sábados, domingos e feriados estão destacados. São os dias de plantão.</p></div><div class="legend"><span><i class="sw" style="background:var(--pref)"></i>Emprestados da prefeitura</span><span><i class="sw" style="background:var(--weekend);box-shadow:inset 0 0 0 1px var(--line)"></i>Plantão (sáb, dom e feriado)</span></div></div>
+          <div class="ph"><div><h2>Funcionários da prefeitura trabalhando na UNIFICADA, por dia</h2><p>Domingos e feriados (plantão) estão destacados. As barras de sábado aparecem um pouco mais claras e as de dia útil, mais claras ainda.</p></div><div class="legend"><span><i class="sw" style="background:var(--pref)"></i>Emprestados da prefeitura</span><span><i class="sw" style="background:var(--pref-soft);box-shadow:inset 0 0 0 1px var(--line)"></i>Plantão (domingo e feriado)</span></div></div>
           <div class="chart" id="chartLoan"></div>
           <div class="callout p" id="insLoan"></div>
         </div>
@@ -349,7 +349,7 @@ details.method li b{color:var(--ink);font-weight:600}
         <li><b>Fontes.</b> 30 agendas da UNIFICADA (29/10 a 27/11/2026) e 20 agendas da Prefeitura, só de segunda a sexta e sem os feriados.</li>
         <li><b>Quem é de cada equipe.</b> A equipe Prefeitura é a lista de 25 nomes informada pelo RH. Todos os outros nomes são da UNIFICADA.</li>
         <li><b>Emprestado.</b> Quem é da prefeitura e aparece na agenda da UNIFICADA, ou tem "olhar agenda unificada" na agenda da prefeitura, conta como emprestado à UNIFICADA naquele dia. O mesmo vale no sentido contrário.</li>
-        <li><b>Plantão.</b> Empréstimo feito em sábado, domingo ou feriado.</li>
+        <li><b>Plantão.</b> Trabalho em domingo ou feriado. Sábado não é plantão e aparece separado.</li>
         <li><b>Dia trabalhado.</b> Trabalhou na própria equipe, ficou de sobreaviso ou estava emprestado. Compensação, férias, atestado, afastamento e ausência não contam.</li>
         <li><b>Média por dia.</b> Pessoas na agenda da equipe naquele dia, incluindo quem veio emprestado. Na prefeitura, só entram os dias que têm agenda.</li>
         <li><b>Motorista ou operador.</b> Quem aparece na coluna Motorista em algum dia trabalhado, em qualquer agenda, é motorista.</li>
@@ -549,8 +549,9 @@ const prefBy=Object.fromEntries(AGENDA_PREFEITURA.map(d=>[d.d,d]));
 const days=AGENDA.slice().sort((a,b)=>a.d<b.d?-1:1).map(x=>{ const [y,m,d]=x.d.split("-").map(Number); const dt=new Date(y,m-1,d);
   return {U:x,P:prefBy[x.d]||null,key:x.d,dow:dt.getDay(),dd:d,label:String(d).padStart(2,"0")+"/"+String(m).padStart(2,"0"),fer:FERIADOS[x.d]||null}; });
 const N=days.length;
-const isWE=d=>d.dow===0||d.dow===6||!!d.fer;               // plantão
-const isDomFer=d=>d.dow===0||!!d.fer;
+const isWE=d=>d.dow===0||d.dow===6||!!d.fer;               // só para destacar fim de semana nos gráficos
+const isPlantao=d=>d.dow===0||!!d.fer;                      // plantão = domingo e feriado
+const isSat=d=>d.dow===6&&!d.fer;
 const setOf=rows=>{const s=new Set();(rows||[]).forEach(r=>r.forEach(n=>n&&s.add(n)));return s;};
 
 // papel
@@ -588,12 +589,12 @@ function buildPage(team){
     if(home(n)===team){
       let best=0,cur=0; st.forEach(s=>{ if(s==="T"||s==="S"||s==="E"){cur++;best=Math.max(best,cur);} else cur=0; });
       const c=k=>st.filter(s=>s===k).length;
-      const plant=st.filter((s,i)=>s==="E"&&isWE(days[i])).length;
-      people.push({name:n,kind:"member",role:roleOf(n),st,own:c("T")+c("S"),emp:c("E"),worked:c("T")+c("S")+c("E"),comp:c("C"),fer:c("F"),afa:c("X"),aus:c("A"),streak:best,plant});
+      const plant=st.filter((s,i)=>s==="E"&&isPlantao(days[i])).length, sat=st.filter((s,i)=>s==="E"&&isSat(days[i])).length;
+      people.push({name:n,kind:"member",role:roleOf(n),st,own:c("T")+c("S"),emp:c("E"),worked:c("T")+c("S")+c("E"),comp:c("C"),fer:c("F"),afa:c("X"),aus:c("A"),streak:best,plant,sat});
     } else if(st.includes("E")){
       const pst=st.map(s=>s==="E"?"V":"");
-      const plant=pst.filter((s,i)=>s==="V"&&isWE(days[i])).length;
-      people.push({name:n,kind:"visitor",role:roleOf(n),st:pst,own:0,emp:pst.filter(s=>s==="V").length,worked:pst.filter(s=>s==="V").length,comp:0,fer:0,afa:0,aus:0,streak:0,plant});
+      const plant=pst.filter((s,i)=>s==="V"&&isPlantao(days[i])).length, sat=pst.filter((s,i)=>s==="V"&&isSat(days[i])).length;
+      people.push({name:n,kind:"visitor",role:roleOf(n),st:pst,own:0,emp:pst.filter(s=>s==="V").length,worked:pst.filter(s=>s==="V").length,comp:0,fer:0,afa:0,aus:0,streak:0,plant,sat});
     }
   });
   const cnt={M:Array(N).fill(0),O:Array(N).fill(0),V:Array(N).fill(0),VM:Array(N).fill(0),VO:Array(N).fill(0),OUT:Array(N).fill(0),OUTM:Array(N).fill(0),OUTO:Array(N).fill(0),C:Array(N).fill(0),F:Array(N).fill(0),X:Array(N).fill(0)};
@@ -747,8 +748,8 @@ function drawDaily(avgT){
 /* =================== PLANTÃO E EMPRÉSTIMOS =================== */
 function renderLoans(){
   const uniPage=PAGES.U, tot=loanPU.reduce((a,b)=>a+b,0);
-  const pIdx=days.map((d,i)=>i).filter(i=>isWE(days[i])), dIdx=days.map((d,i)=>i).filter(i=>isDomFer(days[i]));
-  const plant=pIdx.reduce((s,i)=>s+loanPU[i],0), domf=dIdx.reduce((s,i)=>s+loanPU[i],0);
+  const pIdx=days.map((d,i)=>i).filter(i=>isPlantao(days[i])), sIdx=days.map((d,i)=>i).filter(i=>isSat(days[i]));
+  const plant=pIdx.reduce((s,i)=>s+loanPU[i],0), satS=sIdx.reduce((s,i)=>s+loanPU[i],0), util=tot-plant-satS;
   const prefPeople=EQUIPE_PREFEITURA.filter(n=>status[n].includes("E"));
   const uniOnPlant=pIdx.reduce((s,i)=>s+uniPage.cnt.M[i]+uniPage.cnt.O[i]+uniPage.cnt.V[i],0);
   const daysNeeded=loanPU.filter(v=>v>0).length;
@@ -756,24 +757,24 @@ function renderLoans(){
   document.getElementById("loanTitle").innerHTML=state.team==="U"?`Reforço da prefeitura e plantão <span class="tag t-pref"><i></i>${daysNeeded} dias com reforço</span>`:`Empréstimos à UNIFICADA e plantão <span class="tag t-pref"><i></i>${prefPeople.length} pessoas emprestadas</span>`;
   document.getElementById("loanKpis").innerHTML=`
    <div class="kpi hero p"><div class="kl">Diárias da prefeitura na UNIFICADA</div><div class="kv num">${tot}</div><div class="kf">${prefPeople.length} pessoas diferentes · ${daysNeeded} de ${N} dias</div></div>
-   <div class="kpi"><div class="kl">Em plantão (sáb, dom e feriado)</div><div class="kv num">${plant}</div><div class="kf"><span class="pill pref">${tot?fmt(plant/tot*100,0):0}% das diárias</span></div></div>
-   <div class="kpi"><div class="kl">Domingos e feriados</div><div class="kv num">${domf}</div><div class="kf">média de ${fmt(dIdx.length?domf/dIdx.length:0)} por dia</div></div>
-   <div class="kpi"><div class="kl">Média por dia de plantão</div><div class="kv num">${fmt(pIdx.length?plant/pIdx.length:0)}</div><div class="kf">em ${pIdx.length} dias de plantão</div></div>
+   <div class="kpi"><div class="kl">Em plantão (domingo e feriado)</div><div class="kv num">${plant}</div><div class="kf"><span class="pill pref">${tot?fmt(plant/tot*100,0):0}% das diárias</span> média de ${fmt(pIdx.length?plant/pIdx.length:0)} por plantão</div></div>
+   <div class="kpi"><div class="kl">Aos sábados</div><div class="kv num">${satS}</div><div class="kf"><span class="pill pref">${tot?fmt(satS/tot*100,0):0}% das diárias</span> média de ${fmt(sIdx.length?satS/sIdx.length:0)} por sábado</div></div>
+   <div class="kpi"><div class="kl">Em dias úteis</div><div class="kv num">${util}</div><div class="kf">${tot?fmt(util/tot*100,0):0}% das diárias</div></div>
    <div class="kpi"><div class="kl">Do plantão da UNIFICADA</div><div class="kv num">${uniOnPlant?fmt(plant/uniOnPlant*100,0):0}%</div><div class="kf">das pessoas eram da prefeitura</div></div>`;
   // gráfico
   const el=document.getElementById("chartLoan"), W=Math.max(el.clientWidth,280), H=230, m={t:18,r:10,b:42,l:30};
   const iw=W-m.l-m.r, ih=H-m.t-m.b, band=iw/N, bw=Math.max(5,Math.min(18,band*.6)), max=niceMax(Math.max(1,...loanPU)), y=v=>m.t+ih-(v/max)*ih, s=[`<svg width="${W}" height="${H}" role="img" aria-label="Emprestados por dia">`];
-  days.forEach((d,i)=>{ if(isWE(d)) s.push(`<rect x="${m.l+i*band}" y="${m.t}" width="${band}" height="${ih}" fill="var(--weekend)" rx="3"/>`); });
+  days.forEach((d,i)=>{ if(isPlantao(d)) s.push(`<rect x="${m.l+i*band}" y="${m.t}" width="${band}" height="${ih}" fill="var(--pref-soft)" rx="3"/>`); });
   grid(s,m,iw,y,max);
   days.forEach((d,i)=>{ const x=m.l+i*band+(band-bw)/2, cx=m.l+i*band+band/2, v=loanPU[i];
-    if(v>0){ s.push(`<path d="${roundTop(x,y(v),bw,y(0)-y(v),4)}" fill="var(--pref)" opacity="${isWE(d)?1:.55}"/>`); if(isWE(d)) s.push(`<text x="${cx}" y="${y(v)-5}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">${v}</text>`); }
+    if(v>0){ s.push(`<path d="${roundTop(x,y(v),bw,y(0)-y(v),4)}" fill="var(--pref)" opacity="${isPlantao(d)?1:isSat(d)?.75:.45}"/>`); if(isPlantao(d)||isSat(d)) s.push(`<text x="${cx}" y="${y(v)-5}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">${v}</text>`); }
     if(band>=20||i%2===0) s.push(`<text x="${cx}" y="${H-m.b+16}" text-anchor="middle" font-size="11" fill="var(--ink-2)">${d.dd}</text><text x="${cx}" y="${H-m.b+29}" text-anchor="middle" font-size="10" fill="${isWE(d)?"var(--mot)":"var(--ink-3)"}">${DOW[d.dow]}${d.fer?"*":""}</text>`);
     s.push(`<rect class="hit" data-i="${i}" x="${m.l+i*band}" y="${m.t}" width="${band}" height="${ih}" fill="transparent"/>`); });
   el.innerHTML=s.join("")+"</svg>";
   el.querySelectorAll(".hit").forEach(r=>{ r.addEventListener("mousemove",ev=>{ const i=+r.dataset.i,d=days[i];
     const who=EQUIPE_PREFEITURA.filter(n=>status[n][i]==="E").map(title);
     const uniTot=uniPage.cnt.M[i]+uniPage.cnt.O[i]+uniPage.cnt.V[i];
-    showTip(`<div class="tt">${DOWL[d.dow]}, ${d.label}${d.fer?` · ${d.fer}`:""}${isWE(d)?" · plantão":""}</div>${trow("Da prefeitura na UNIFICADA",loanPU[i],"var(--pref)")}${trow("Total na agenda da UNIFICADA",uniTot)}${uniTot?trow("Participação",fmt(loanPU[i]/uniTot*100,0)+"%"):""}${who.length?`<hr><div class="muted" style="max-width:240px">${who.join(", ")}</div>`:""}`,ev);
+    showTip(`<div class="tt">${DOWL[d.dow]}, ${d.label}${d.fer?` · ${d.fer}`:""}${isPlantao(d)?" · plantão":""}</div>${trow("Da prefeitura na UNIFICADA",loanPU[i],"var(--pref)")}${trow("Total na agenda da UNIFICADA",uniTot)}${uniTot?trow("Participação",fmt(loanPU[i]/uniTot*100,0)+"%"):""}${who.length?`<hr><div class="muted" style="max-width:240px">${who.join(", ")}</div>`:""}`,ev);
     r.setAttribute("fill","rgba(127,140,160,.10)"); }); r.addEventListener("mouseleave",()=>{hideTip(); r.setAttribute("fill","transparent");}); });
   // ranking de dias
   const topDays=days.map((d,i)=>({d,i,v:loanPU[i]})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v).slice(0,3);
@@ -781,11 +782,11 @@ function renderLoans(){
   document.getElementById("insLoan").innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg><div>Os dias que mais precisaram de reforço foram ${topDays.map(x=>`<b>${DOWL[x.d.dow].toLowerCase()} ${x.d.label}</b> (${x.v})`).join(", ")}. Em média, a UNIFICADA recebe <b>${fmt(wdAvg(6))}</b> pessoas da prefeitura aos sábados e <b>${fmt(wdAvg(0))}</b> aos domingos. No sentido contrário, a UNIFICADA cedeu <b>${back} diárias</b> à prefeitura, todas em dias úteis.</div>`;
   // tabela por pessoa
   const rows=EQUIPE_PREFEITURA.map(n=>{ const st=status[n]; const e=st.map((s,i)=>s==="E"?i:-1).filter(i=>i>=0);
-    return {n,tot:e.length,pl:e.filter(i=>isWE(days[i])).length,df:e.filter(i=>isDomFer(days[i])).length,ut:e.filter(i=>!isWE(days[i])).length}; })
+    return {n,tot:e.length,pl:e.filter(i=>isPlantao(days[i])).length,sa:e.filter(i=>isSat(days[i])).length,ut:e.filter(i=>!isWE(days[i])).length}; })
     .filter(r=>r.tot>0&&(!state.q||norm(r.n).includes(state.q))&&(state.role==="all"||roleOf(r.n)===state.role)).sort((a,b)=>b.tot-a.tot||b.pl-a.pl||a.n.localeCompare(b.n));
   const mx=Math.max(1,...rows.map(r=>r.tot));
-  document.getElementById("tblLoan").innerHTML=`<thead><tr><th>Funcionário da prefeitura</th><th class="r">Diárias</th><th class="r">Plantões</th><th class="r">Dom/fer.</th><th class="r">Úteis</th></tr></thead><tbody>`+
-    (rows.length?rows.map(r=>`<tr><td><div class="person"><span class="av vP">${initials(title(r.n))}</span>${esc(title(r.n))}</div></td><td class="r"><span class="prog"><b>${r.tot}</b><span class="b" style="width:60px"><i style="width:${r.pl/mx*100}%;background:var(--pref)"></i><i style="width:${r.ut/mx*100}%;background:var(--pref);opacity:.4"></i></span></span></td><td class="r">${r.pl}</td><td class="r">${r.df}</td><td class="r">${r.ut}</td></tr>`).join(""):`<tr><td colspan="5" class="muted" style="padding:16px">Nenhum empréstimo com os filtros atuais.</td></tr>`)+"</tbody>";
+  document.getElementById("tblLoan").innerHTML=`<thead><tr><th>Funcionário da prefeitura</th><th class="r">Diárias</th><th class="r">Plantões</th><th class="r">Sábados</th><th class="r">Úteis</th></tr></thead><tbody>`+
+    (rows.length?rows.map(r=>`<tr><td><div class="person"><span class="av vP">${initials(title(r.n))}</span>${esc(title(r.n))}</div></td><td class="r"><span class="prog"><b>${r.tot}</b><span class="b" style="width:60px"><i style="width:${r.pl/mx*100}%;background:var(--pref)"></i><i style="width:${r.sa/mx*100}%;background:var(--pref);opacity:.7"></i><i style="width:${r.ut/mx*100}%;background:var(--pref);opacity:.35"></i></span></span></td><td class="r">${r.pl}</td><td class="r">${r.sa}</td><td class="r">${r.ut}</td></tr>`).join(""):`<tr><td colspan="5" class="muted" style="padding:16px">Nenhum empréstimo com os filtros atuais.</td></tr>`)+"</tbody>";
 }
 
 /* =================== SEMANA E FOLGAS =================== */
@@ -800,13 +801,13 @@ function drawWeek(){
     s.push(`<text x="${x+bw/2}" y="${H-m.b+20}" text-anchor="middle" font-size="12.5" font-weight="${light.has(w)?700:500}" fill="${light.has(w)?"var(--ok)":"var(--ink-2)"}">${DOW[w]}</text><rect class="hit" data-w="${w}" x="${m.l+j*band}" y="${m.t}" width="${band}" height="${ih}" fill="transparent"/>`); });
   el.innerHTML=s.join("")+"</svg>";
   el.querySelectorAll(".hit").forEach(r=>{ r.addEventListener("mousemove",ev=>{ const w=+r.dataset.w; let h=`<div class="tt">${DOWL[w]}</div>`;
-    if(showM()) h+=trow("Motoristas da equipe",fmt(wa[w].M),"var(--mot)"); if(showO()) h+=trow("Operadores da equipe",fmt(wa[w].O),"var(--ope)"); h+=trow(T().visLabel,fmt(wa[w].vis),T().visColor)+(state.team==="P"?trow("Plantão / empréstimo à UNIFICADA",fmt(wa[w].out),"var(--pref)"):"")+trow("Total",fmt(wa[w].tot)); showTip(h,ev); }); r.addEventListener("mouseleave",hideTip); });
-  document.getElementById("legWeek").innerHTML=legendRoles()+(state.team==="P"?`<span><i class="sw" style="background:var(--pref)"></i>Plantão na UNIFICADA</span>`:"")+`<span><i class="sw" style="background:var(--ok-soft);box-shadow:inset 0 0 0 1px var(--ok)"></i>Melhores dias para folga</span>`;
-  document.getElementById("weekSub").textContent=state.team==="U"?"Inclui quem veio emprestado da prefeitura. Feriados ficam fora desta média.":"Soma o trabalho na agenda da prefeitura e o plantão na UNIFICADA (roxo). A prefeitura não tem agenda própria aos sábados e domingos.";
+    if(showM()) h+=trow("Motoristas da equipe",fmt(wa[w].M),"var(--mot)"); if(showO()) h+=trow("Operadores da equipe",fmt(wa[w].O),"var(--ope)"); h+=trow(T().visLabel,fmt(wa[w].vis),T().visColor)+(state.team==="P"?trow(w===0?"Plantão na UNIFICADA":"Emprestados à UNIFICADA",fmt(wa[w].out),"var(--pref)"):"")+trow("Total",fmt(wa[w].tot)); showTip(h,ev); }); r.addEventListener("mouseleave",hideTip); });
+  document.getElementById("legWeek").innerHTML=legendRoles()+(state.team==="P"?`<span><i class="sw" style="background:var(--pref)"></i>Emprestados à UNIFICADA</span>`:"")+`<span><i class="sw" style="background:var(--ok-soft);box-shadow:inset 0 0 0 1px var(--ok)"></i>Melhores dias para folga</span>`;
+  document.getElementById("weekSub").textContent=state.team==="U"?"Inclui quem veio emprestado da prefeitura. Feriados ficam fora desta média.":"Soma o trabalho na agenda da prefeitura e os empréstimos à UNIFICADA (roxo): sábados e plantões de domingo. A prefeitura não tem agenda própria aos sábados e domingos.";
   const hv=sorted.slice(-2).reverse(), dn=w=>DOWL[w].toLowerCase();
   const satVis=wa[6].vis, sunVis=wa[0].vis;
   document.getElementById("insWeek").innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg><div>Prefira folgas ${art(sorted[0])} <b>${dn(sorted[0])}</b> e ${art(sorted[1])} <b>${dn(sorted[1])}</b>. Evite ${art(hv[0])} <b>${dn(hv[0])}</b> e ${art(hv[1])} <b>${dn(hv[1])}</b>.`+
-    (state.team==="U"?` Aos sábados, em média ${fmt(satVis)} das ${fmt(wa[6].tot)} pessoas vêm da prefeitura.`:` A folga da equipe precisa considerar os plantões de fim de semana na UNIFICADA (seção acima).`)+`</div>`;
+    (state.team==="U"?` Aos sábados, em média ${fmt(satVis)} das ${fmt(wa[6].tot)} pessoas vêm da prefeitura.`:` A folga da equipe precisa considerar os sábados e os plantões de domingo na UNIFICADA (seção acima).`)+`</div>`;
 }
 function renderPlan(){
   const wa=weekAvg(), H=ativos(), pg=PG();
@@ -818,7 +819,7 @@ function renderPlan(){
     rows.map(r=>`<tr><td>${DOWL[r.w]}</td><td class="r">${fmt(r.d)}</td><td class="r"><span class="prog"><b>${r.off}</b><span class="b"><i style="width:${r.off/maxOff*100}%;background:var(--folga)"></i></span></span></td><td class="r">${H-r.off}</td></tr>`).join("")+
     `</tbody><tfoot><tr><td>Semana</td><td class="r">${fmt(rows.reduce((s,r)=>s+r.d,0))}</td><td class="r">${rows.reduce((s,r)=>s+r.off,0)}</td><td></td></tr></tfoot>`;
   const short=rows.filter(r=>H-r.off<r.need);
-  const extra=state.team==="U"?` A demanda inclui quem veio da prefeitura. Com equipe própria suficiente, esse reforço deixa de ser necessário.`:` Sábados e domingos não têm agenda da prefeitura, mas parte da equipe vai para o plantão da UNIFICADA.`;
+  const extra=state.team==="U"?` A demanda inclui quem veio da prefeitura. Com equipe própria suficiente, esse reforço deixa de ser necessário.`:` Sábados e domingos não têm agenda da prefeitura, mas parte da equipe trabalha na UNIFICADA aos sábados e nos plantões de domingo.`;
   document.getElementById("insPlan").innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.5 10 17l9-10"/></svg><div>Base de <b>${H} pessoas da equipe</b> com 2 folgas cada, ou seja, ${tot} folgas por semana. `+(short.length?`<span style="color:var(--alerta)">Com essas folgas, faltam pessoas em ${short.length===7?"todos os dias":short.length+" "+plural(short.length,"dia","dias")}: ${short.map(r=>`${DOW[r.w]} ${r.need-(H-r.off)}`).join(", ")}.</span>`:"Todos os dias ficam cobertos.")+extra+`</div>`;
 }
 
@@ -844,12 +845,13 @@ function renderSugg(){
      :`<tr><td colspan="6" class="muted" style="padding:16px">Nenhum colaborador encontrado com esses filtros.</td></tr>`)+"</tbody>";
   const overN=act.filter(p=>(pg.sugg[p.name]?.over||[]).length).length;
   document.getElementById("suggSub").innerHTML=`Dois dias de folga por semana para cada pessoa. A sugestão respeita quantas folgas cada dia comporta por função, dá preferência aos dias em que a pessoa já costuma folgar e a folgas seguidas.`+
-    (state.team==="P"?` No fim de semana, considera o plantão na UNIFICADA.`:"")+(overN?` <b style="color:var(--atencao)">${overN} ${plural(overN,"pessoa ficou","pessoas ficaram")} com folga em dia já no limite</b>, porque a equipe não tem gente suficiente para cobrir toda a semana.`:"");
+    (state.team==="P"?` No fim de semana, considera quem a UNIFICADA costuma pedir aos sábados e nos plantões de domingo.`:"")+(overN?` <b style="color:var(--atencao)">${overN} ${plural(overN,"pessoa ficou","pessoas ficaram")} com folga em dia já no limite</b>, porque a equipe não tem gente suficiente para cobrir toda a semana.`:"");
 }
 
 /* =================== EQUIPE =================== */
 function tagFor(p){
-  if(p.kind==="visitor") return `<span class="tag ${state.team==="U"?"t-pref":"t-uni"}"><i></i>${p.plant?p.plant+" "+plural(p.plant,"plantão","plantões"):"Dias úteis"}</span>`;
+  if(p.kind==="visitor"){ const parts=[]; if(p.plant) parts.push(p.plant+" "+plural(p.plant,"plantão","plantões")); if(p.sat) parts.push(p.sat+" "+plural(p.sat,"sábado","sábados"));
+    return `<span class="tag ${state.team==="U"?"t-pref":"t-uni"}"><i></i>${parts.length?parts.join(" · "):"Dias úteis"}</span>`; }
   if(p.worked>LIMITE_DIAS) return `<span class="tag t-bad"><i></i>${p.worked-LIMITE_DIAS} ${plural(p.worked-LIMITE_DIAS,"dia","dias")} acima</span>`;
   if(p.streak>LIMITE_SEQ) return `<span class="tag t-warn"><i></i>${p.streak} dias seguidos</span>`;
   if(p.afa>0&&p.worked===0) return `<span class="tag t-fer"><i></i>Afastado</span>`;
@@ -867,8 +869,8 @@ function renderTeam(){
   const filt=tabs.find(x=>x[0]===state.tab)[3], sort=state.sort, isV=state.tab==="V";
   const list=pg.people.filter(p=>filt(p)&&qOk(p)&&(!isV||roleOk(p))).sort((a,b)=>{ const va=a[sort.k],vb=b[sort.k]; return (typeof va==="string"?va.localeCompare(vb):((va||0)-(vb||0)))*sort.dir||a.name.localeCompare(b.name); });
   const color=state.tab==="M"?"var(--mot)":state.tab==="O"?"var(--ope)":t.visColor;
-  const cols=isV?[["name","Colaborador",""],["worked","Dias aqui","r"],["plant","Plantões","r"],[null,"Situação",""]]
-               :[["name","Colaborador",""],["worked","Dias trabalhados","r"],["emp",state.team==="P"?"Na UNIFICADA":"Na prefeitura","r"],["plant","Plantões","r"],["streak","Maior seq.","r"],["comp","Compens.","r"],[null,"Situação",""]];
+  const cols=isV?[["name","Colaborador",""],["worked","Dias aqui","r"],["plant","Plantões","r"],["sat","Sábados","r"],[null,"Situação",""]]
+               :[["name","Colaborador",""],["worked","Dias trabalhados","r"],["emp",state.team==="P"?"Na UNIFICADA":"Na prefeitura","r"],["plant","Plantões","r"],["sat","Sábados","r"],["streak","Maior seq.","r"],["comp","Compens.","r"],[null,"Situação",""]];
   const arr=k=>sort.k===k?(sort.dir>0?" ↑":" ↓"):"";
   const tbl=document.getElementById("tblTeam");
   tbl.innerHTML=`<thead><tr>${cols.map(([k,l,c])=>`<th class="${c}"${k?` data-k="${k}" tabindex="0"`:""}>${l}${k?arr(k):""}</th>`).join("")}</tr></thead><tbody>`+
@@ -876,7 +878,7 @@ function renderTeam(){
       const bar=isV?`<span class="prog"><b>${p.worked}</b><span class="b"><i style="width:${p.worked/N*100}%;background:${color}"></i></span></span>`
         :`<span class="prog"><b>${p.worked}</b><span class="b"><i style="width:${p.own/N*100}%;background:${color}"></i><i style="width:${p.emp/N*100}%;background:${state.team==="P"?"var(--pref)":"var(--uni)"}"></i><em style="left:${LIMITE_DIAS/N*100}%"></em></span></span>`;
       return `<tr><td><div class="person"><span class="av ${av}">${initials(title(p.name))}</span>${esc(title(p.name))}</div></td><td class="r">${bar}</td>`+
-        (isV?`<td class="r">${p.plant||"–"}</td>`:`<td class="r">${p.emp||"–"}</td><td class="r">${p.plant||"–"}</td><td class="r">${p.streak}</td><td class="r">${p.comp||"–"}</td>`)+`<td>${tagFor(p)}</td></tr>`; }).join("")
+        (isV?`<td class="r">${p.plant||"–"}</td><td class="r">${p.sat||"–"}</td>`:`<td class="r">${p.emp||"–"}</td><td class="r">${p.plant||"–"}</td><td class="r">${p.sat||"–"}</td><td class="r">${p.streak}</td><td class="r">${p.comp||"–"}</td>`)+`<td>${tagFor(p)}</td></tr>`; }).join("")
       :`<tr><td colspan="${cols.length}" class="muted" style="padding:18px">Nenhum colaborador encontrado com esses filtros.</td></tr>`)+"</tbody>";
   tbl.querySelectorAll("th[data-k]").forEach(th=>{ const go=()=>{ const k=th.dataset.k; if(sort.k===k) sort.dir*=-1; else {sort.k=k; sort.dir=k==="name"?1:-1;} renderTeam(); };
     th.addEventListener("click",go); th.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault();go();} }); });
@@ -911,7 +913,7 @@ function renderBoard(){
 }
 document.getElementById("boardTable").addEventListener("mousemove",ev=>{ const td=ev.target.closest("td.c"); if(!td){hideTip();return;}
   const p=PG().people.find(x=>x.name===td.dataset.n), i=+td.dataset.i, d=days[i];
-  showTip(`<div class="tt">${esc(title(p.name))}</div>${trow(DOWL[d.dow]+", "+d.label,"")}${trow("Situação",ST_LABEL()[p.st[i]])}${d.fer?trow("Feriado",d.fer):""}${isWE(d)&&(p.st[i]==="E"||p.st[i]==="V")?`<div class="muted">Plantão</div>`:""}`,ev); });
+  showTip(`<div class="tt">${esc(title(p.name))}</div>${trow(DOWL[d.dow]+", "+d.label,"")}${trow("Situação",ST_LABEL()[p.st[i]])}${d.fer?trow("Feriado",d.fer):""}${(p.st[i]==="E"||p.st[i]==="V")&&isPlantao(d)?`<div class="muted">Plantão</div>`:""}`,ev); });
 document.getElementById("boardTable").addEventListener("mouseleave",hideTip);
 
 /* =================== ALERTAS E DUPLAS =================== */
@@ -950,9 +952,9 @@ themeBtn.addEventListener("click",()=>{ setTheme(document.documentElement.datase
 setTheme("light");
 document.getElementById("btnCsv").addEventListener("click",()=>{
   const lab={T:"Trabalhou",S:"Sobreaviso",E:state.team==="U"?"Na prefeitura":"Na UNIFICADA",V:"Veio emprestado",C:"Compensação",F:"Férias",X:"Atestado/afastado",A:"Ausente","":"-"};
-  const head=["Colaborador","Equipe de origem","Função","Folga sugerida 1","Folga sugerida 2","Dias trabalhados","Dias emprestados","Plantões","Maior sequência","Compensações",...days.map(d=>d.label)];
+  const head=["Colaborador","Equipe de origem","Função","Folga sugerida 1","Folga sugerida 2","Dias trabalhados","Dias emprestados","Plantões (dom/feriado)","Sábados emprestados","Maior sequência","Compensações",...days.map(d=>d.label)];
   const sg=n=>(PG().sugg[n]?.days||[]).map(w=>DOWL[w]);
-  const rows=PG().people.slice().sort((a,b)=>a.kind.localeCompare(b.kind)||a.role.localeCompare(b.role)||b.worked-a.worked).map(p=>[title(p.name),home(p.name)==="P"?"Prefeitura":"UNIFICADA",p.role==="M"?"Motorista":"Operador",sg(p.name)[0]||"-",sg(p.name)[1]||"-",p.worked,p.emp,p.plant,p.streak,p.comp,...p.st.map(s=>lab[s])]);
+  const rows=PG().people.slice().sort((a,b)=>a.kind.localeCompare(b.kind)||a.role.localeCompare(b.role)||b.worked-a.worked).map(p=>[title(p.name),home(p.name)==="P"?"Prefeitura":"UNIFICADA",p.role==="M"?"Motorista":"Operador",sg(p.name)[0]||"-",sg(p.name)[1]||"-",p.worked,p.emp,p.plant,p.sat,p.streak,p.comp,...p.st.map(s=>lab[s])]);
   const csv="﻿"+[head,...rows].map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(";")).join("\r\n");
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})); a.download=`escala_${state.team==="U"?"unificada":"prefeitura"}.csv`; a.click();
 });
