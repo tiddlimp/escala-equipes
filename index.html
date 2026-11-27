@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escala das equipes · DD Limp</title>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#F3F5F9; --panel:#FFFFFF; --panel-2:#F7F9FC; --line:#E3E8EF; --line-2:#EEF1F6;
+  --ink:#0F1E3A; --ink-2:#52607A; --ink-3:#8793A8;
+  --nav:#0F1E3A; --nav-2:#16294D; --nav-ink:#C9D4E8;
+  --mot:#1F5FBF; --mot-soft:#E5EEFB; --ope:#E2661F; --ope-soft:#FDEEE4;
+  --pref:#8B4FD8; --pref-soft:#F1EAFB; --uni:#5E7393; --uni-soft:#E9EDF3;
+  --folga:#14917A; --ferias:#9AA3B5; --afast:#A47148; --sob:#93B6E8; --alerta:#D23F45; --atencao:#E39B2D; --ok:#1F8A4C;
+  --alerta-soft:#FCE9EA; --atencao-soft:#FDF3E3; --ok-soft:#E6F4EC; --ferias-soft:#EEF0F4;
+  --weekend:#EEF3FA; --noagenda:#F4F5F7;
+  --font:"Segoe UI Variable Text","Segoe UI Variable","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  --font-d:"Segoe UI Variable Display","Segoe UI Variable","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  --r-lg:14px; --r-md:10px;
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#0B1426; --panel:#111D33; --panel-2:#16243E; --line:#22314D; --line-2:#1B2945;
+  --ink:#E7ECF5; --ink-2:#A3B0C6; --ink-3:#76839B;
+  --nav:#08101F; --nav-2:#122140;
+  --mot:#4D8BEA; --mot-soft:#1A2E52; --ope:#F07A35; --ope-soft:#3A2618;
+  --pref:#A77BF0; --pref-soft:#2A2147; --uni:#8EA2C2; --uni-soft:#1F2C44;
+  --folga:#2AB496; --ferias:#5E6A80; --afast:#C08A5E; --sob:#2D5A9B; --alerta:#EB5E64; --atencao:#EDAA4A; --ok:#3FBF6E;
+  --alerta-soft:#3A1C22; --atencao-soft:#3A2D18; --ok-soft:#163223; --ferias-soft:#1F2737;
+  --weekend:#152542; --noagenda:#131E33;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+:focus-visible{outline:2px solid var(--mot);outline-offset:2px;border-radius:4px}
+.num{font-variant-numeric:tabular-nums}
+
+/* shell */
+.app{display:grid;grid-template-columns:252px minmax(0,1fr);min-height:100vh}
+.side{background:var(--nav);color:var(--nav-ink);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:22px 16px;overflow-y:auto}
+.logo{display:flex;align-items:center;gap:12px;padding:0 8px 20px;border-bottom:1px solid rgba(255,255,255,.08)}
+.logo-mark{width:38px;height:38px;border-radius:10px;background:linear-gradient(145deg,#2C74DA,#1F5FBF);display:grid;place-items:center;color:#fff;font-family:var(--font-d);font-weight:700;font-size:15px;flex:none}
+.logo b{display:block;color:#fff;font-family:var(--font-d);font-weight:600;font-size:15px;line-height:1.2}
+.logo span{font-size:12px;opacity:.75}
+.teams{display:grid;gap:6px;margin:18px 0 6px}
+.teams button{font:inherit;text-align:left;display:flex;align-items:center;gap:10px;background:transparent;border:1px solid rgba(255,255,255,.10);color:var(--nav-ink);border-radius:10px;padding:10px 12px;cursor:pointer}
+.teams button b{display:block;color:#fff;font-weight:600;font-size:14px}
+.teams button small{font-size:12px;opacity:.75}
+.teams button .tdot{width:10px;height:10px;border-radius:3px;flex:none}
+.teams button[aria-pressed="true"]{background:var(--nav-2);border-color:#4D8BEA}
+.nav-label{font-size:12px;opacity:.6;margin:16px 10px 6px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;align-items:center;gap:11px;color:var(--nav-ink);text-decoration:none;padding:8px 10px;border-radius:8px;font-size:14px}
+.nav a svg{width:18px;height:18px;flex:none;opacity:.8}
+.nav a:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav a.on{background:var(--nav-2);color:#fff;box-shadow:inset 3px 0 0 #4D8BEA}
+.side-foot{margin-top:auto;font-size:12px;opacity:.7;padding:14px 8px 0;border-top:1px solid rgba(255,255,255,.08);line-height:1.45}
+.main{min-width:0;padding:26px 32px 48px}
+@media (max-width:980px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:sticky;top:0;z-index:30;height:auto;flex-direction:row;align-items:center;gap:10px;padding:10px 14px;overflow-x:auto}
+  .logo{border:0;padding:0}.logo span,.nav-label,.side-foot,.teams button small{display:none}
+  .teams{grid-auto-flow:column;margin:0}.teams button{padding:7px 10px}
+  .nav{flex-direction:row}.nav a{white-space:nowrap;padding:7px 10px}.nav a svg{display:none}
+  .main{padding:18px 16px 40px}
+}
+
+/* topo */
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.top h1{font-family:var(--font-d);font-weight:650;font-size:26px;letter-spacing:-.015em;margin:0;line-height:1.2}
+.top p{margin:4px 0 0;color:var(--ink-2)}
+.actions{display:flex;gap:8px}
+.btn{font:inherit;font-size:13.5px;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 13px;border-radius:9px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--ink-3)}
+.btn svg{width:16px;height:16px}
+.btn.primary{background:var(--mot);border-color:var(--mot);color:#fff}
+.filters{display:flex;gap:12px 22px;align-items:center;flex-wrap:wrap;margin:20px 0 18px;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg)}
+.fl{font-size:12.5px;color:var(--ink-2);margin-right:8px;font-weight:500}
+.seg{display:inline-flex;background:var(--panel-2);border:1px solid var(--line);border-radius:9px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{font:inherit;font-size:13px;border:0;background:transparent;color:var(--ink-2);padding:5px 11px;border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(15,30,58,.12),0 0 0 1px var(--line)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.search{position:relative;margin-left:auto}
+.search input{font:inherit;font-size:13.5px;padding:7px 12px 7px 32px;border:1px solid var(--line);border-radius:9px;background:var(--panel-2);color:var(--ink);width:220px}
+.search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--ink-3)}
+@media (max-width:700px){.search{margin-left:0;width:100%}.search input{width:100%}}
+
+/* painéis */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px 22px;min-width:0}
+.ph{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.ph h2{font-family:var(--font-d);font-size:16.5px;font-weight:600;margin:0}
+.ph p{margin:3px 0 0;color:var(--ink-2);font-size:13px;max-width:72ch}
+.row{display:grid;gap:18px;margin-top:18px}
+.r-2{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.r-2b{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media (max-width:1150px){.r-2,.r-2b{grid-template-columns:minmax(0,1fr)}}
+section{scroll-margin-top:16px}
+.sec-title{font-family:var(--font-d);font-size:19px;font-weight:650;margin:34px 0 0;display:flex;align-items:center;gap:10px}
+.sec-title .tag{font-size:12px}
+
+/* KPIs */
+.kpis{display:grid;grid-template-columns:1.3fr repeat(5,minmax(0,1fr));background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
+.kpi{padding:18px 18px;min-width:0}
+.kpi+.kpi{border-left:1px solid var(--line-2)}
+.kpi .kl{font-size:12.5px;color:var(--ink-2);display:flex;align-items:center;gap:7px;font-weight:500;min-height:19px}
+.kpi .kv{font-family:var(--font-d);font-size:32px;font-weight:650;letter-spacing:-.02em;line-height:1.1;margin:8px 0 4px}
+.kpi .kv small{font-size:15px;color:var(--ink-3);font-weight:500;margin-left:3px}
+.kpi .kf{font-size:12.5px;color:var(--ink-2)}
+.kpi.hero{background:linear-gradient(180deg,var(--mot-soft),transparent 75%)}
+.kpi.hero .kv{font-size:42px}
+.kpi.hero.p{background:linear-gradient(180deg,var(--pref-soft),transparent 75%)}
+.spark{margin-top:8px;display:block}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}.pill.bad{background:var(--alerta-soft);color:var(--alerta)}.pill.pref{background:var(--pref-soft);color:var(--pref)}
+@media (max-width:1250px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi.hero{grid-column:1/-1}.kpi+.kpi{border-left:0;border-top:1px solid var(--line-2)}}
+@media (max-width:620px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpis.k4{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:1250px){.kpis.k4{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis.k4 .kpi:first-child{grid-column:1/-1}}
+
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:11px;height:11px;border-radius:3px;display:inline-block;flex:none}
+.sw.dash{height:0;width:16px;border-top:2px dashed var(--ink-2);border-radius:0}
+.chart{width:100%;position:relative}
+svg text{font-family:var(--font)}
+.callout{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:11px 13px;border-radius:var(--r-md);background:var(--panel-2);border:1px solid var(--line-2);font-size:13.5px}
+.callout svg{width:18px;height:18px;flex:none;color:var(--folga);margin-top:1px}
+.callout.p svg{color:var(--pref)}
+.callout b{font-weight:600}
+
+/* tabelas */
+table{border-collapse:collapse;width:100%}
+.tbl th{font-size:12px;color:var(--ink-3);text-align:left;font-weight:600;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--panel)}
+.tbl th[data-k]{cursor:pointer}
+.tbl th[data-k]:hover{color:var(--ink)}
+.tbl td{padding:9px 10px;border-bottom:1px solid var(--line-2);font-size:13.5px;vertical-align:middle}
+.tbl tbody tr:last-child td{border-bottom:0}
+.tbl tbody tr:hover td{background:var(--panel-2)}
+.tbl .r{text-align:right;font-variant-numeric:tabular-nums}
+.tbl tfoot td{border-top:1px solid var(--line);font-weight:600;padding:10px}
+.tscroll{max-height:560px;overflow:auto;border:1px solid var(--line-2);border-radius:var(--r-md)}
+.tscroll thead th{position:sticky;top:0;z-index:1}
+.person{display:flex;align-items:center;gap:10px;font-weight:500;white-space:nowrap}
+.av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:700;flex:none}
+.av.M{background:var(--mot-soft);color:var(--mot)}.av.O{background:var(--ope-soft);color:var(--ope)}
+.av.vP{background:var(--pref-soft);color:var(--pref)}.av.vU{background:var(--uni-soft);color:var(--uni)}
+.prog{display:inline-flex;align-items:center;gap:10px;justify-content:flex-end;width:100%}
+.prog .b{width:84px;height:6px;border-radius:3px;background:var(--line-2);overflow:hidden;position:relative;display:flex}
+.prog .b i{display:block;height:100%}
+.prog .b em{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink-3)}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.tag i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.t-bad{background:var(--alerta-soft);color:var(--alerta)}.t-warn{background:var(--atencao-soft);color:var(--atencao)}
+.t-ok{background:var(--ok-soft);color:var(--ok)}.t-fer{background:var(--ferias-soft);color:var(--ink-2)}.t-pref{background:var(--pref-soft);color:var(--pref)}.t-uni{background:var(--uni-soft);color:var(--uni)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;flex-wrap:wrap}
+.tabs button{font:inherit;font-size:14px;font-weight:600;background:none;border:0;color:var(--ink-2);padding:8px 12px 10px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;display:inline-flex;align-items:center;gap:8px}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+.tabs .cnt{font-size:12px;font-weight:600;background:var(--panel-2);border:1px solid var(--line);color:var(--ink-2);padding:0 7px;border-radius:999px}
+
+/* quadro */
+.board{overflow:auto;max-height:680px;border:1px solid var(--line-2);border-radius:var(--r-md)}
+.board table{border-collapse:separate;border-spacing:0;min-width:100%}
+.board th,.board td{padding:0}
+.board thead th{position:sticky;top:0;z-index:3;background:var(--panel);font-size:11.5px;font-weight:600;color:var(--ink-2);text-align:center;min-width:27px;padding:8px 0 6px;border-bottom:1px solid var(--line)}
+.board thead th small{display:block;font-weight:500;font-size:10.5px;color:var(--ink-3)}
+.board thead th.we{background:var(--weekend)}
+.board thead th.we small{color:var(--mot)}
+.board .who{position:sticky;left:0;z-index:2;background:var(--panel);text-align:left;padding:3px 12px;border-right:1px solid var(--line-2);min-width:190px}
+.board thead th.who{z-index:4;padding-left:14px;color:var(--ink-3)}
+.board .who .person{font-size:13px}
+.board .who .av{width:24px;height:24px;font-size:10px}
+.board .grp td{position:sticky;left:0;background:var(--panel-2);padding:8px 14px;font-size:12.5px;font-weight:600;color:var(--ink-2);border-bottom:1px solid var(--line-2)}
+.board td.c{text-align:center;height:30px;border-bottom:1px solid var(--line-2)}
+.board td.c.we{background:var(--weekend)}
+.board td.c.na{background:var(--noagenda)}
+.cell{display:inline-grid;place-items:center;width:19px;height:19px;border-radius:5px;font-style:normal;font-size:10px;font-weight:700;color:#fff;vertical-align:middle}
+.cell.e{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.cell.T{background:var(--mot)} .row-O .cell.T{background:var(--ope)}
+.cell.S{background:var(--sob);color:var(--ink)} .cell.C{background:var(--folga)} .cell.F{background:var(--ferias)} .cell.X{background:var(--afast)} .cell.A{background:var(--alerta)}
+.cell.toP{background:var(--uni)} .cell.toU{background:var(--pref)} .cell.fromP{background:var(--pref)} .cell.fromU{background:var(--uni)}
+.board td.tot{font-weight:600;text-align:right;padding:0 14px;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--line-2);white-space:nowrap}
+.board td.tot.hot{color:var(--alerta)}
+
+.alist{list-style:none;margin:0;padding:0;max-height:520px;overflow:auto}
+.alist li{display:flex;gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line-2)}
+.alist li:last-child{border-bottom:0}
+.alist .info{flex:1;min-width:0}
+.alist .info b{display:block;font-weight:600;font-size:14px}
+.alist .info span{font-size:12.5px;color:var(--ink-2)}
+.pair{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr) 34px;gap:12px;align-items:center;padding:7px 0}
+.pair .nm{font-size:13.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pair .nm span{color:var(--ink-3);padding:0 3px}
+.pair .bar{height:8px;border-radius:4px;background:var(--line-2);overflow:hidden}
+.pair .bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--mot),var(--ope))}
+.pair .v{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.muted{color:var(--ink-2);font-size:12.5px}
+.week-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.wd{border:1px solid var(--line-2);border-radius:var(--r-md);padding:10px 12px;background:var(--panel-2)}
+.wd b{display:block;font-size:12.5px;color:var(--ink-2);font-weight:600}
+.wd .n{font-family:var(--font-d);font-size:24px;font-weight:650;line-height:1.15}
+.wd .n small{font-size:12.5px;color:var(--ink-3);font-weight:500;margin-left:4px}
+.wd .mini-bar{height:5px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden;display:flex}
+.wd .mini-bar i{display:block;height:100%}
+.wd.warn{border-color:var(--alerta);background:var(--alerta-soft)}
+@media (max-width:900px){.week-strip{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.daychip{display:inline-flex;align-items:center;justify-content:center;min-width:44px;padding:4px 8px;border-radius:8px;font-size:12.5px;font-weight:650;background:var(--ok-soft);color:var(--ok);margin-right:4px}
+.daychip.over{background:var(--atencao-soft);color:var(--atencao)}
+.daychip.none{background:var(--ferias-soft);color:var(--ink-3);font-weight:500}
+details.method{margin-top:18px}
+details.method summary{cursor:pointer;font-family:var(--font-d);font-weight:600;font-size:15px;list-style:none;display:flex;align-items:center;gap:8px}
+details.method summary::-webkit-details-marker{display:none}
+details.method summary::before{content:"";width:8px;height:8px;border-right:2px solid var(--ink-2);border-bottom:2px solid var(--ink-2);transform:rotate(-45deg);transition:transform .15s}
+details.method[open] summary::before{transform:rotate(45deg)}
+details.method ul{columns:2 340px;column-gap:40px;margin:14px 0 0;padding:0;list-style:none;font-size:13.5px;color:var(--ink-2)}
+details.method li{break-inside:avoid;margin:0 0 10px}
+details.method li b{color:var(--ink);font-weight:600}
+.foot{margin-top:22px;font-size:12px;color:var(--ink-3);text-align:center}
+#tip{position:fixed;pointer-events:none;z-index:60;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12.5px;min-width:180px;opacity:0;transition:opacity .08s;box-shadow:0 12px 32px -8px rgba(15,30,58,.28)}
+#tip .tt{font-weight:600;font-size:13.5px;margin-bottom:5px}
+#tip .tr{display:flex;justify-content:space-between;gap:18px;font-variant-numeric:tabular-nums;padding:1px 0}
+#tip .tr span:first-child{display:inline-flex;align-items:center;gap:7px;color:var(--ink-2)}
+#tip hr{border:0;border-top:1px solid var(--line-2);margin:6px 0}
+@media (prefers-reduced-motion:no-preference){
+  .page-anim{animation:rise .4s cubic-bezier(.2,.7,.2,1) both}
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="logo"><div class="logo-mark">DD</div><div><b>Escala das equipes</b><span>Grupo DD Limp</span></div></div>
+    <div class="teams" id="teamSwitch">
+      <button aria-pressed="true" data-team="U"><span class="tdot" style="background:#4D8BEA"></span><span><b>Equipe UNIFICADA</b><small>Agenda de todos os dias</small></span></button>
+      <button aria-pressed="false" data-team="P"><span class="tdot" style="background:#A77BF0"></span><span><b>Equipe Prefeitura</b><small>Agenda de segunda a sexta</small></span></button>
+    </div>
+    <div class="nav-label">Nesta página</div>
+    <nav class="nav" aria-label="Seções">
+      <a href="#visao" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Visão geral</a>
+      <a href="#plantao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 17 17 7M9 7h8v8"/><path d="M4 20h16"/></svg>Plantão e empréstimos</a>
+      <a href="#folgas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Folgas do 5x2</a>
+      <a href="#equipe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.2c2.6.2 4.4 1.9 5 4.8"/></svg>Equipe</a>
+      <a href="#quadro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>Quadro de presença</a>
+      <a href="#alertas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 10v4.5M12 17.5v.01"/></svg>Alertas e duplas</a>
+    </nav>
+    <div class="side-foot" id="sideFoot"></div>
+  </aside>
+
+  <main class="main" id="main">
+    <div class="top">
+      <div><h1 id="title"></h1><p id="periodo"></p></div>
+      <div class="actions">
+        <button class="btn" id="btnTheme" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg><span>Tema escuro</span></button>
+        <button class="btn primary" id="btnCsv" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 4v11M7 10.5 12 15.5l5-5M4 19.5h16"/></svg>Exportar planilha</button>
+      </div>
+    </div>
+
+    <div class="filters" role="toolbar" aria-label="Filtros">
+      <div><span class="fl">Função</span><span class="seg" id="fRole">
+        <button aria-pressed="true" data-v="all">Todos</button>
+        <button aria-pressed="false" data-v="M"><span class="dot" style="background:var(--mot)"></span>Motoristas</button>
+        <button aria-pressed="false" data-v="O"><span class="dot" style="background:var(--ope)"></span>Operadores</button></span></div>
+      <div><span class="fl">Média calculada em</span><span class="seg" id="fBase">
+        <button aria-pressed="true" data-v="all">Todos os dias</button>
+        <button aria-pressed="false" data-v="uteis">Seg a sex</button>
+        <button aria-pressed="false" data-v="sab">Sábados</button>
+        <button aria-pressed="false" data-v="dom">Domingos e feriados</button></span></div>
+      <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="fSearch" type="search" placeholder="Buscar colaborador" aria-label="Buscar colaborador"></label>
+    </div>
+
+    <section id="visao">
+      <div class="kpis" id="kpis"></div>
+      <div class="panel" style="margin-top:18px">
+        <div class="ph"><div><h2 id="dailyTitle"></h2><p id="dailySub"></p></div><div class="legend" id="legDaily"></div></div>
+        <div class="chart" id="chartDaily"></div>
+      </div>
+    </section>
+
+    <section id="plantao">
+      <h2 class="sec-title" id="loanTitle"></h2>
+      <div class="kpis k4" id="loanKpis" style="margin-top:12px"></div>
+      <div class="row r-2">
+        <div class="panel">
+          <div class="ph"><div><h2>Funcionários da prefeitura trabalhando na UNIFICADA, por dia</h2><p>Sábados, domingos e feriados estão destacados. São os dias de plantão.</p></div><div class="legend"><span><i class="sw" style="background:var(--pref)"></i>Emprestados da prefeitura</span><span><i class="sw" style="background:var(--weekend);box-shadow:inset 0 0 0 1px var(--line)"></i>Plantão (sáb, dom e feriado)</span></div></div>
+          <div class="chart" id="chartLoan"></div>
+          <div class="callout p" id="insLoan"></div>
+        </div>
+        <div class="panel">
+          <div class="ph"><div><h2>Quem mais foi emprestado</h2><p>Diárias de cada funcionário da prefeitura na agenda da UNIFICADA.</p></div></div>
+          <div class="tscroll" style="max-height:420px"><table class="tbl" id="tblLoan"></table></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="folgas" class="row r-2">
+      <div class="panel">
+        <div class="ph"><div><h2>Média por dia da semana</h2><p id="weekSub"></p></div><div class="legend" id="legWeek"></div></div>
+        <div class="chart" id="chartWeek"></div>
+        <div class="callout" id="insWeek"></div>
+      </div>
+      <div class="panel">
+        <div class="ph"><div><h2>Folgas na semana</h2><p>Soma das folgas sugeridas para cada funcionário (quadro abaixo) e quantas pessoas ficam disponíveis em cada dia.</p></div></div>
+        <table class="tbl" id="tblPlan"></table>
+        <div class="callout" id="insPlan"></div>
+      </div>
+    </section>
+
+    <section id="folgaPessoa" class="row">
+      <div class="panel">
+        <div class="ph">
+          <div><h2>Folga sugerida para cada funcionário</h2><p id="suggSub">Dois dias de folga por semana para cada pessoa. A sugestão respeita quantas folgas cada dia comporta por função, dá preferência aos dias em que a pessoa já costuma folgar e a folgas seguidas.</p></div>
+          <div class="legend" id="suggLegend"></div>
+        </div>
+        <div class="week-strip" id="suggStrip"></div>
+        <div class="tscroll" style="margin-top:14px"><table class="tbl" id="tblSugg"></table></div>
+      </div>
+    </section>
+
+    <section id="equipe" class="row">
+      <div class="panel">
+        <div class="ph"><div><h2>Equipe</h2><p id="teamSub"></p></div></div>
+        <div class="tabs" role="tablist" id="tabs"></div>
+        <div class="tscroll"><table class="tbl" id="tblTeam"></table></div>
+      </div>
+    </section>
+
+    <section id="quadro" class="row">
+      <div class="panel">
+        <div class="ph"><div><h2>Quadro de presença</h2><p id="boardSub"></p></div><div class="legend" id="legBoard"></div></div>
+        <div class="board"><table id="boardTable"></table></div>
+      </div>
+    </section>
+
+    <section id="alertas" class="row r-2b">
+      <div class="panel">
+        <div class="ph"><div><h2>Alertas de escala</h2><p>Em 30 dias, um 5x2 rende cerca de 22 dias de trabalho e no máximo 6 dias seguidos. Dias emprestados contam.</p></div><span id="alertSum"></span></div>
+        <ul class="alist" id="alerts"></ul>
+      </div>
+      <div class="panel">
+        <div class="ph"><div><h2>Duplas mais frequentes</h2><p>Motorista e operador na mesma linha da agenda desta equipe.</p></div></div>
+        <div id="pairs"></div>
+      </div>
+    </section>
+
+    <details class="method panel">
+      <summary>Como os números foram calculados</summary>
+      <ul>
+        <li><b>Fontes.</b> 30 agendas da UNIFICADA (29/10 a 27/11/2026) e 20 agendas da Prefeitura, só de segunda a sexta e sem os feriados.</li>
+        <li><b>Quem é de cada equipe.</b> A equipe Prefeitura é a lista de 25 nomes informada pelo RH. Todos os outros nomes são da UNIFICADA.</li>
+        <li><b>Emprestado.</b> Quem é da prefeitura e aparece na agenda da UNIFICADA, ou tem "olhar agenda unificada" na agenda da prefeitura, conta como emprestado à UNIFICADA naquele dia. O mesmo vale no sentido contrário.</li>
+        <li><b>Plantão.</b> Empréstimo feito em sábado, domingo ou feriado.</li>
+        <li><b>Dia trabalhado.</b> Trabalhou na própria equipe, ficou de sobreaviso ou estava emprestado. Compensação, férias, atestado, afastamento e ausência não contam.</li>
+        <li><b>Média por dia.</b> Pessoas na agenda da equipe naquele dia, incluindo quem veio emprestado. Na prefeitura, só entram os dias que têm agenda.</li>
+        <li><b>Motorista ou operador.</b> Quem aparece na coluna Motorista em algum dia trabalhado, em qualquer agenda, é motorista.</li>
+        <li><b>Efetivo necessário no 5x2.</b> O maior valor entre a soma das médias de segunda a domingo dividida por 5 e a maior média diária. Feriados ficam fora.</li>
+      </ul>
+    </details>
+    <div class="foot">Grupo DD Limp · Equipes UNIFICADA e Prefeitura</div>
+  </main>
+</div>
+<div id="tip" role="status" aria-live="polite"></div>
+
+<script>
+// Base extraída manualmente dos PDFs da Agenda UNIFICADA.
+// Cada dia: t = trabalhando [motorista, operador]; s = sobreaviso; c = compensação (folga); f = férias.
+// "" = coluna vazia na agenda.
+const AGENDA = [
+{d:"2026-10-29",
+ t:[["","KELLI"],["AIRTON","EDMILSON"],["ADRIANO","MANOEL"],["BEZERRA","PAULO"],["HUMBERTO","ALBERTO"],["","RENATO"],["CRISTIANO",""],["SALUSTIANO",""],["","MATHEUS"],["SILVA",""],["MILLON",""],["","ENEAS"],["","DANIELE"],["TELES","GIVANILDO"],["JUAN",""],["RAIMUNDO","GABRIEL"],["HENRIQUE","JORDAN"],["LUIZ",""],["TIAGO",""],["VINICIUS","JILVAN"],["REGINALDO","SERGIO"],["RICARDO PAGLIARI",""],["DOMINGOS",""],["DIEGO","JERONIMO"],["","LEANDRO"],["","KHAUAN"]],
+ s:[], c:[], f:[["HELIO",""],["IVANILDO",""]]},
+{d:"2026-10-30",
+ t:[["","KELLI"],["ADRIANO","MANOEL"],["MILLON","KHAUAN"],["CRISTIANO",""],["GABRIEL",""],["TIAGO","EDMILSON"],["ARTHUR",""],["","MATHEUS"],["","ENEAS"],["SILVA",""],["REGINALDO",""],["","DANIELE"],["JUAN","GIVANILDO"],["","PAULO"],["HENRIQUE","JORDAN"],["LUIZ","SERGIO"],["RAIMUNDO",""],["RICARDO PAGLIARI",""],["AIRTON",""],["VINICIUS",""],["TELES",""],["DOMINGOS",""],["DIEGO","JERONIMO"]],
+ s:[], c:[["RENATO","JILVAN"],["SALUSTIANO","LEANDRO"]], f:[["HELIO",""],["IVANILDO",""]]},
+{d:"2026-10-31",
+ t:[["","KELLI"],["EDEVALDO","MARCIO"],["HUMBERTO","ALBERTO"],["FERREIRA",""],["RONAN",""],["DANTAS",""],["FERNANDO",""],["ARTHUR",""],["","MATHEUS"],["SALUSTIANO",""],["","ENEAS"],["TELES","REGINALDO"],["AIRTON",""],["","DANIELE"],["","JORDAN"],["JUAN","GIVANILDO"],["LUIZ",""],["BEZERRA","KHAUAN"],["DOMINGOS",""],["","PAULO"],["VINICIUS",""],["HELIO",""],["CRISTIANO",""],["MILLON","GEOVA"],["ADRIANO","DEBERSON"],["APARECIDO",""],["TIAGO","RAIMUNDO"],["","EDMILSON"],["LUCAS","LEANDRO"],["SILVA",""],["LUCAS DA SILVA","MANOEL"],["","GABRIEL"],["HENRIQUE",""],["RICARDO PAGLIARI",""],["JONH",""],["","JILVAN"],["AVÊDO",""],["RENATO",""]],
+ s:[], c:[["WALTER","EMERSON"],["CARDOSO","NILSON"],["JONATHANS","SERGIO"],["DIEGO","JERONIMO"]], f:[]},
+{d:"2026-11-01",
+ t:[["HUMBERTO","GIVANILDO"],["AIRTON","JUAN"],["FERREIRA","KHAUAN"],["EMERSON","PAULO"],["SILVA",""],["DANTAS",""],["FERNANDO",""],["TELES",""],["","MATHEUS"],["BEZERRA",""],["LUCAS DA SILVA",""],["HELIO","EDMILSON"],["SALUSTIANO","CRISTIANO"]],
+ s:[["","DIMAS"]], c:[], f:[]},
+{d:"2026-11-02",
+ t:[["AIRTON","JILVAN"],["BEZERRA","PAULO"],["GEOVA","JUAN"],["ADRIANO","GIVANILDO"],["DOMINGOS","RAIMUNDO"],["WALTER",""],["RONAN",""],["NILSON",""],["EMERSON",""],["LUCAS",""],["EDEVALDO",""],["HUMBERTO",""],["DEBERSON",""],["FERREIRA",""],["CARDOSO",""],["TELES",""],["","KELLI"],["DIEGO","JERONIMO"]],
+ s:[["","FARIA"]], c:[], f:[]},
+{d:"2026-11-03",
+ t:[["","KELLI"],["AIRTON","RENATO"],["ADRIANO","LEANDRO"],["CRISTIANO",""],["SALUSTIANO",""],["","MATHEUS"],["RICARDO PAGLIARI",""],["HELIO",""],["GEOVA","PAULO"],["","DANIELE"],["REGINALDO","GABRIEL"],["RAIMUNDO",""],["LUIZ",""],["SILVA",""],["JUAN","GIVANILDO"],["HENRIQUE",""],["TIAGO",""],["","SERGIO"],["","JILVAN"],["VINICIUS",""],["","ENEAS"],["TELES",""],["","JORDAN"],["DOMINGOS",""],["DIEGO","JERONIMO"]],
+ s:[], c:[["MILLON","MANOEL"],["","KHAUAN"]], f:[["IVANILDO",""]]},
+{d:"2026-11-04",
+ t:[["","KELLI"],["","PAULA"],["AIRTON","KHAUAN"],["MILLON","LEANDRO"],["RENATO",""],["SALUSTIANO",""],["","MATHEUS"],["RICARDO PAGLIARI",""],["HELIO",""],["REGINALDO",""],["","DANIELE"],["","EDMILSON"],["HENRIQUE","JORDAN"],["RAIMUNDO","PAULO"],["LUIZ",""],["JUAN",""],["SILVA",""],["","GIVANILDO"],["TIAGO",""],["","JILVAN"],["VINICIUS",""],["","MANOEL"],["","ENEAS"],["TELES",""],["DOMINGOS",""],["","SERGIO"],["CRISTIANO",""],["DIEGO","JERONIMO"]],
+ s:[], c:[["ADRIANO","GABRIEL"]], f:[["IVANILDO",""]]},
+{d:"2026-11-05",
+ t:[["","KELLI"],["","PAULA"],["ADRIANO","LEANDRO"],["AIRTON","KHAUAN"],["RENATO",""],["SALUSTIANO",""],["","MATHEUS"],["HELIO",""],["RICARDO PAGLIARI",""],["JUAN","GIVANILDO"],["REGINALDO","EDMILSON"],["CRISTIANO",""],["","DANIELE"],["HENRIQUE","JORDAN"],["LUIZ",""],["VINICIUS","JILVAN"],["RAIMUNDO","GABRIEL"],["SILVA",""],["TIAGO",""],["","ENEAS"],["TELES",""],["DOMINGOS",""],["DIEGO","JERONIMO"],["MILLON","PAULO"],["","MANOEL"],["","SERGIO"]],
+ s:[], c:[], f:[["IVANILDO",""]]},
+{d:"2026-11-06",
+ t:[["","PAULA"],["ADRIANO","LEANDRO"],["AIRTON","KHAUAN"],["RENATO",""],["SALUSTIANO",""],["","KELLI"],["","MATHEUS"],["HELIO",""],["RICARDO PAGLIARI",""],["JUAN","GIVANILDO"],["REGINALDO",""],["VINICIUS","JILVAN"],["","DANIELE"],["HENRIQUE","JORDAN"],["LUIZ","SERGIO"],["TIAGO",""],["TELES",""],["RAIMUNDO","PAULO"],["","ENEAS"],["DOMINGOS","MANOEL"],["DIEGO","JERONIMO"],["MILLON","CRISTIANO"],["","GABRIEL"],["","EDMILSON"]],
+ s:[], c:[["SILVA",""]], f:[["IVANILDO",""]]},
+{d:"2026-11-07",
+ t:[["","PAULA"],["LUCAS","LEANDRO"],["ADRIANO","MANOEL"],["WALTER",""],["EMERSON",""],["","KELLI"],["","MATHEUS"],["SALUSTIANO",""],["HELIO",""],["RICARDO PAGLIARI",""],["LUCAS DA SILVA",""],["","DANIELE"],["JUAN","GIVANILDO"],["TONINHO",""],["LUIZ","SERGIO"],["RAIMUNDO",""],["ARTHUR",""],["DOMINGOS",""],["","ALBERTO"],["DEBERSON","JILVAN"],["SILVA",""],["GABRIEL",""],["AIRTON","EDMILSON"],["AVÊDO","KHAUAN"],["APARECIDO",""],["TELES",""],["","ENEAS"],["TIAGO",""],["","VINICIUS"],["JORDAN",""],["JONH",""],["HENRIQUE",""]],
+ s:[], c:[["DANTAS",""],["FERNANDO",""],["CARDOSO",""],["REGINALDO","MILLON"],["FERREIRA","JONATHANS"],["MARCIO","RENATO"],["DIEGO","PAULO"],["JERONIMO","CRISTIANO"],["GEOVA","EDEVALDO"],["NILSON",""]], f:[["BEZERRA",""],["HUMBERTO","RONAN"],["IVANILDO",""]]},
+{d:"2026-11-08",
+ t:[["ADRIANO","RICARDO PAGLIARI"],["HELIO",""],["MILLON","LEANDRO"],["","DANIELE"],["DOMINGOS","RENATO"],["NILSON",""],["MARCIO",""],["JERONIMO","MANOEL"]],
+ s:[], c:[], f:[]},
+{d:"2026-11-09",
+ t:[["","PAULA"],["CRISTIANO",""],["RENATO",""],["REGINALDO","KHAUAN"],["AIRTON","GABRIEL"],["","KELLI"],["","MATHEUS"],["HELIO",""],["","ENEAS"],["SILVA",""],["","DANIELE"],["JUAN","GIVANILDO"],["HENRIQUE","JORDAN"],["ADRIANO",""],["VINICIUS",""],["LUIZ","SERGIO"],["RAIMUNDO","PAULO"],["TIAGO",""],["TELES",""],["","JILVAN"],["RICARDO PAGLIARI",""],["DOMINGOS",""],["JERONIMO","MANOEL"]],
+ s:[], c:[["MILLON","EDMILSON"],["DIEGO","LEANDRO"],["SALUSTIANO",""]], f:[["IVANILDO",""]]},
+{d:"2026-11-10",
+ t:[["","PAULA"],["AIRTON","KHAUAN"],["ADRIANO","EDMILSON"],["RENATO",""],["SALUSTIANO",""],["","KELLI"],["","ENEAS"],["HELIO",""],["","DANIELE"],["","MATHEUS"],["DOMINGOS",""],["SILVA",""],["TELES",""],["JUAN","GIVANILDO"],["HENRIQUE","JORDAN"],["LUIZ",""],["RAIMUNDO","GABRIEL"],["TIAGO",""],["DIEGO",""],["","JILVAN"],["VINICIUS",""],["RICARDO PAGLIARI",""],["JERONIMO","MANOEL"],["MILLON","LEANDRO"],["","PAULO"],["","SERGIO"]],
+ s:[], c:[["REGINALDO",""]], f:[["IVANILDO",""]]},
+{d:"2026-11-11",
+ t:[["","PAULA"],["AIRTON","GABRIEL"],["ADRIANO","EDMILSON"],["CRISTIANO",""],["SALUSTIANO",""],["","KELLI"],["TIAGO",""],["","ENEAS"],["VINICIUS","JILVAN"],["","DANIELE"],["","MATHEUS"],["DIEGO","TELES"],["HELIO",""],["MILLON","RENATO"],["","LEANDRO"],["SILVA",""],["JUAN",""],["","GIVANILDO"],["HENRIQUE","JORDAN"],["LUIZ","SERGIO"],["RAIMUNDO","PAULO"],["REGINALDO",""],["RICARDO PAGLIARI",""],["DOMINGOS",""],["JERONIMO","MANOEL"]],
+ s:[], c:[], f:[["IVANILDO",""]]},
+{d:"2026-11-12",
+ t:[["","PAULA"],["ADRIANO","EDMILSON"],["SALUSTIANO","LEANDRO"],["CRISTIANO",""],["GABRIEL",""],["","KELLI"],["","ENEAS"],["HELIO",""],["","DANIELE"],["","MATHEUS"],["JUAN","GIVANILDO"],["HENRIQUE","JORDAN"],["SILVA",""],["RAIMUNDO","PAULO"],["LUIZ","SERGIO"],["TIAGO",""],["","KHAUAN"],["VINICIUS",""],["RENATO",""],["RICARDO PAGLIARI",""],["DOMINGOS",""],["DIEGO","TELES"],["REGINALDO","AIRTON"],["JERONIMO","MANOEL"],["MILLON","JILVAN"]],
+ s:[], c:[], f:[["IVANILDO",""]]},
+{d:"2026-11-13",
+ t:[["","PAULA"],["ADRIANO","GABRIEL"],["MILLON","KHAUAN"],["CRISTIANO",""],["SALUSTIANO",""],["","KELLI"],["HELIO",""],["","ENEAS"],["","DANIELE"],["","MATHEUS"],["JUAN","GIVANILDO"],["HENRIQUE","JORDAN"],["SILVA",""],["RAIMUNDO","PAULO"],["LUIZ","SERGIO"],["TIAGO",""],["RENATO",""],["VINICIUS","JILVAN"],["RICARDO PAGLIARI",""],["DOMINGOS",""],["DIEGO","TELES"],["REGINALDO","AIRTON"],["JERONIMO","MANOEL"],["","EDMILSON"]],
+ s:[], c:[["","LEANDRO"]], f:[["IVANILDO",""]]},
+{d:"2026-11-14",
+ t:[["","PAULA"],["GEOVA","KHAUAN"],["NILSON",""],["JONH",""],["MILLON","LEANDRO"],["","KELLI"],["","MATHEUS"],["DEBERSON","EDMILSON"],["HELIO",""],["RAIMUNDO",""],["DANTAS","PAULO"],["FERNANDO",""],["RICARDO PAGLIARI",""],["CRISTIANO","SERGIO"],["TONINHO",""],["ARTHUR",""],["DOMINGOS",""],["VINICIUS",""],["HENRIQUE",""],["MARCIO",""],["EDEVALDO",""],["AVÊDO",""],["EMERSON",""],["SALUSTIANO","GABRIEL"],["ADRIANO","ALBERTO"],["APARECIDO",""],["","ENEAS"],["SILVA",""],["TIAGO",""],["CARDOSO",""],["","JILVAN"],["JORDAN",""],["FERREIRA",""],["RENATO",""]],
+ s:[], c:[["WALTER","LUCAS DA SILVA"],["TELES","LUCAS"],["AIRTON","JONATHANS"],["DIEGO","REGINALDO"],["JERONIMO","MANOEL"],["JUAN","GIVANILDO"],["LUIZ",""]], f:[["HUMBERTO","RONAN"],["IVANILDO","BEZERRA"]]},
+{d:"2026-11-15",
+ t:[["TELES",""],["CRISTIANO",""],["EMERSON","GIVANILDO"],["REGINALDO","DIEGO"],["GEOVA","KHAUAN"],["DANTAS",""],["FERNANDO",""],["","KELLI"],["WALTER",""],["EDEVALDO",""],["JERONIMO","MANOEL"]],
+ s:[], c:[], f:[]},
+{d:"2026-11-16",
+ t:[["","PAULA"],["SALUSTIANO","KHAUAN"],["RENATO",""],["GABRIEL",""],["","KELLI"],["HELIO",""],["RICARDO PAGLIARI",""],["","MATHEUS"],["","EDMILSON"],["JUAN","GIVANILDO"],["RAIMUNDO","PAULO"],["VINICIUS","JILVAN"],["LUIZ","SERGIO"],["HENRIQUE","JORDAN"],["SILVA",""],["TIAGO",""],["MILLON",""],["","LEANDRO"],["","ENEAS"],["DOMINGOS",""],["DIEGO","TELES"],["REGINALDO","AIRTON"],["JERONIMO","MANOEL"]],
+ s:[], c:[["ADRIANO","CRISTIANO"]], f:[["IVANILDO",""]]},
+{d:"2026-11-17",
+ t:[["","PAULA"],["MILLON","EDMILSON"],["ADRIANO","KHAUAN"],["CRISTIANO",""],["SALUSTIANO",""],["","MATHEUS"],["HELIO",""],["RICARDO PAGLIARI",""],["JUAN","GIVANILDO"],["","LEANDRO"],["HENRIQUE","JORDAN"],["RAIMUNDO","GABRIEL"],["LUIZ","SERGIO"],["VINICIUS","JILVAN"],["TIAGO",""],["","ENEAS"],["DOMINGOS",""],["DIEGO","TELES"],["REGINALDO","AIRTON"],["JERONIMO","MANOEL"]],
+ s:[], c:[["RENATO","PAULO"],["SILVA",""],["","KELLI"]], f:[["IVANILDO",""]]},
+{d:"2026-11-18",
+ t:[["","PAULA"],["MILLON","LEANDRO"],["ADRIANO","JILVAN"],["CRISTIANO",""],["GABRIEL",""],["","KELLI"],["HELIO",""],["RICARDO PAGLIARI",""],["","MATHEUS"],["SILVA",""],["JUAN","GIVANILDO"],["HENRIQUE","JORDAN"],["","EDMILSON"],["RAIMUNDO","PAULO"],["TIAGO",""],["VINICIUS",""],["DOMINGOS",""],["LUIZ","SERGIO"],["REGINALDO","AIRTON"],["DIEGO","TELES"],["JERONIMO","MANOEL"]],
+ s:[], c:[["SALUSTIANO","KHAUAN"],["RENATO","ENEAS"]], f:[["IVANILDO",""]]},
+{d:"2026-11-19",
+ t:[["","PAULA"],["GABRIEL",""],["CRISTIANO",""],["ADRIANO","KHAUAN"],["SALUSTIANO","JILVAN"],["","KELLI"],["HELIO",""],["RICARDO PAGLIARI",""],["","MATHEUS"],["SILVA",""],["HENRIQUE","JORDAN"],["","EDMILSON"],["MILLON","PAULO"],["LUIZ","SERGIO"],["JUAN","GIVANILDO"],["VINICIUS","LEANDRO"],["TIAGO","RENATO"],["","ENEAS"],["DOMINGOS",""],["TELES",""],["DIEGO","MANOEL"],["REGINALDO","AIRTON"]],
+ s:[], c:[["JERONIMO",""],["RAIMUNDO",""]], f:[["IVANILDO",""]]},
+{d:"2026-11-20",
+ t:[["MILLON","RICARDO PAGLIARI"],["LUCAS DA SILVA","EDMILSON"],["LUCAS",""],["GEOVA",""],["DANTAS",""],["FERNANDO",""],["HELIO",""],["","KELLI"],["APARECIDO",""]],
+ s:[], c:[], f:[]},
+{d:"2026-11-21",
+ t:[["","PAULA"],["LUCAS",""],["AVÊDO",""],["LUCAS DA SILVA","REGINALDO"],["","GIVANILDO"],["AIRTON","JUAN"],["","DIEGO"],["JERONIMO","MANOEL"],["MILLON","LEANDRO"],["DANTAS",""],["FERNANDO",""],["SALUSTIANO","RENATO"],["","KELLI"],["","MATHEUS"],["","ENEAS"],["HELIO",""],["HENRIQUE","JORDAN"],["ARTHUR",""],["LUIZ","SERGIO"],["GABRIEL","CRISTIANO"],["TONINHO",""],["DOMINGOS",""],["EMERSON",""],["MARCIO",""],["","JILVAN"],["ADRIANO","KHAUAN"],["APARECIDO",""],["CARDOSO","PAULO"],["RAIMUNDO",""],["SILVA",""],["VINICIUS",""],["TIAGO",""]],
+ s:[], c:[["DEBERSON","EDMILSON"],["GEOVA","FERREIRA"],["EDEVALDO","JONATHANS"],["JONH","ALBERTO"],["WALTER","NILSON"],["TELES","RICARDO PAGLIARI"]], f:[["BEZERRA","IVANILDO"],["HUMBERTO","RONAN"]]},
+{d:"2026-11-22",
+ t:[["DOMINGOS","LEANDRO"],["TIAGO","EDMILSON"],["HELIO",""],["","MATHEUS"],["APARECIDO",""],["JONH",""],["REGINALDO","MANOEL"]],
+ s:[], c:[], f:[]},
+{d:"2026-11-23",
+ t:[["","PAULA"],["SALUSTIANO",""],["RENATO",""],["ADRIANO","KHAUAN"],["","KELLI"],["","ENEAS"],["HELIO",""],["","MATHEUS"],["VINICIUS","JILVAN"],["","EDMILSON"],["AIRTON",""],["RAIMUNDO","PAULO"],["DOMINGOS",""],["","GIVANILDO"],["HENRIQUE","JORDAN"],["GABRIEL",""],["RICARDO PAGLIARI",""],["LUIZ","SERGIO"],["TIAGO",""],["TELES","CRISTIANO"],["DIEGO","REGINALDO"],["JERONIMO","MANOEL"],["MILLON","LEANDRO"]],
+ s:[], c:[["SILVA",""],["JUAN",""]], f:[["IVANILDO",""]]},
+{d:"2026-11-24",
+ t:[["","PAULA"],["MILLON","EDMILSON"],["ADRIANO","KHAUAN"],["RENATO",""],["SALUSTIANO",""],["","KELLI"],["","ENEAS"],["HELIO",""],["","MATHEUS"],["VINICIUS","GABRIEL"],["TIAGO",""],["SILVA",""],["RAIMUNDO","PAULO"],["HENRIQUE","JORDAN"],["JUAN",""],["RICARDO PAGLIARI",""],["LUIZ","SERGIO"],["DOMINGOS",""],["TELES",""],["AIRTON","CRISTIANO"],["DIEGO","REGINALDO"],["JERONIMO","MANOEL"]],
+ s:[], c:[["","JILVAN"],["","GIVANILDO"],["","LEANDRO"]], f:[["IVANILDO",""]]},
+{d:"2026-11-25",
+ t:[["","PAULA"],["SALUSTIANO","EDMILSON"],["ADRIANO","KHAUAN"],["RENATO",""],["GABRIEL",""],["","KELLI"],["HELIO",""],["","ENEAS"],["","MATHEUS"],["HENRIQUE",""],["","LEANDRO"],["RAIMUNDO","PAULO"],["LUIZ","SERGIO"],["TIAGO",""],["MILLON","JILVAN"],["JUAN","GIVANILDO"],["","JORDAN"],["RICARDO PAGLIARI",""],["DOMINGOS",""],["TELES",""],["AIRTON","CRISTIANO"],["DIEGO","REGINALDO"],["JERONIMO",""]],
+ s:[], c:[["MANOEL",""]], f:[["IVANILDO",""]], a:[["VINICIUS",""]]},
+{d:"2026-11-26",
+ t:[["","PAULA"],["SALUSTIANO","EDMILSON"],["ADRIANO","KHAUAN"],["GABRIEL",""],["RENATO",""],["","KELLI"],["","ENEAS"],["HELIO",""],["","MATHEUS"],["HENRIQUE",""],["JORDAN","SERGIO"],["LUIZ",""],["RAIMUNDO","PAULO"],["JUAN","GIVANILDO"],["TIAGO","LEANDRO"],["VINICIUS","JILVAN"],["RICARDO PAGLIARI",""],["DOMINGOS",""],["TELES",""],["AIRTON","CRISTIANO"],["DIEGO","REGINALDO"],["MILLON",""],["JERONIMO","MANOEL"]],
+ s:[], c:[], f:[["IVANILDO",""]]},
+{d:"2026-11-27",
+ t:[["","PAULA"],["ADRIANO","LEANDRO"],["GEOVA","KHAUAN"],["GABRIEL",""],["RENATO",""],["SALUSTIANO","EDMILSON"],["","KELLI"],["JUAN","GIVANILDO"],["TIAGO",""],["","MATHEUS"],["RICARDO PAGLIARI",""],["VINICIUS","JILVAN"],["HENRIQUE","JORDAN"],["LUIZ","SERGIO"],["RAIMUNDO","PAULO"],["DOMINGOS",""],["HELIO",""],["TELES",""],["MILLON",""],["AIRTON","CRISTIANO"],["DIEGO","REGINALDO"],["JERONIMO","MANOEL"]],
+ s:[], c:[["","ENEAS"]], f:[["IVANILDO",""]]},
+];
+
+</script>
+<script>
+// Base extraída manualmente dos PDFs da Agenda PREFEITURA (só dias úteis).
+// t = trabalhando [motorista, operador]; u = "olhar/verificar agenda unificada" (emprestado);
+// c = compensação; f = férias; x = atestado; af = afastado; a = ausente.
+const EQUIPE_PREFEITURA = ["FERNANDO","DANTAS","WALTER","EMERSON","NILSON","JONH","LUCAS","EDEVALDO","MARCIO","DEBERSON","JONATHANS","ARTHUR","LUCAS DA SILVA","ALBERTO","CARDOSO","FERREIRA","TONINHO","APARECIDO","GEOVA","AVÊDO","BEZERRA","RONAN","HUMBERTO","JAILSON","ARAUJO"];
+const AGENDA_PREFEITURA = [
+{d:"2026-10-29",
+ t:[["FERNANDO",""],["DANTAS",""],["WALTER",""],["RONAN",""],["NILSON",""],["JONH",""],["LUCAS",""],["AVÊDO",""],["MARCIO",""],["EMERSON",""],["JONATHANS",""],["ARTHUR",""],["LUCAS DA SILVA","KHAUAN"],["CARDOSO",""],["FERREIRA",""],["TONINHO",""],["EDEVALDO","LEANDRO"],["DEBERSON",""],["APARECIDO",""]],
+ u:[["HUMBERTO","ALBERTO"],["BEZERRA",""]], c:[], f:[], x:[["GEOVA",""]], af:[["","JAILSON"],["ARAUJO",""]]},
+{d:"2026-10-30",
+ t:[["FERNANDO",""],["DANTAS",""],["EMERSON",""],["CARDOSO",""],["ARTHUR",""],["BEZERRA",""],["TONINHO",""],["FERREIRA",""],["HUMBERTO",""],["JONATHANS",""]],
+ u:[], c:[["GEOVA",""],["AVÊDO",""],["NILSON",""],["LUCAS DA SILVA",""],["JONH",""],["MARCIO",""],["EDEVALDO",""],["LUCAS",""],["RONAN",""],["APARECIDO",""],["DEBERSON",""],["WALTER",""],["","ALBERTO"]], f:[], x:[], af:[["ARAUJO",""],["","JAILSON"]]},
+{d:"2026-11-03",
+ t:[["EDEVALDO",""],["DANTAS",""],["WALTER",""],["EMERSON",""],["NILSON",""],["JONH",""],["LUCAS",""],["AVÊDO",""],["MARCIO",""],["DEBERSON",""],["JONATHANS",""],["ARTHUR",""],["LUCAS DA SILVA","ALBERTO"],["CARDOSO",""],["FERREIRA",""],["TONINHO",""],["APARECIDO",""]],
+ u:[["GEOVA",""]], c:[["FERNANDO",""]], f:[["BEZERRA",""],["RONAN",""],["HUMBERTO",""]], x:[], af:[["","JAILSON"],["ARAUJO",""]]},
+{d:"2026-11-04",
+ t:[["FERNANDO",""],["EDEVALDO",""],["WALTER",""],["EMERSON",""],["NILSON",""],["JONH",""],["LUCAS",""],["AVÊDO",""],["MARCIO",""],["DEBERSON",""],["JONATHANS",""],["ARTHUR",""],["LUCAS DA SILVA","ALBERTO"],["CARDOSO",""],["FERREIRA",""],["TONINHO",""],["APARECIDO",""],["GEOVA",""]],
+ u:[], c:[["DANTAS",""]], f:[["BEZERRA",""],["RONAN",""],["HUMBERTO",""]], x:[], af:[["","JAILSON"],["ARAUJO",""]]},
+{d:"2026-11-05",
+ t:[["FERNANDO",""],["DANTAS",""],["WALTER",""],["EMERSON",""],["NILSON",""],["JONH",""],["LUCAS",""],["AVÊDO",""],["MARCIO",""],["DEBERSON",""],["JONATHANS",""],["ARTHUR",""],["LUCAS DA SILVA","ALBERTO"],["CARDOSO",""],["FERREIRA",""],["GEOVA","CRISTIANO"],["EDEVALDO","GABRIEL"],["MILLON","EDMILSON"],["TONINHO",""],["APARECIDO",""]],
+ u:[], c:[], f:[["BEZERRA",""],["RONAN",""],["HUMBERTO",""]], x:[], af:[["","JAILSON"],["ARAUJO",""]]},
+{d:"2026-11-06",
+ t:[["FERNANDO",""],["DANTAS",""],["WALTER",""],["EMERSON",""],["NILSON",""],["JONH",""],["LUCAS",""],["AVÊDO",""],["MARCIO",""],["DEBERSON",""],["JONATHANS",""],["ARTHUR",""],["LUCAS DA SILVA","ALBERTO"],["CARDOSO",""],["FERREIRA",""],["GEOVA","CRISTIANO"],["EDEVALDO","GABRIEL"],["MILLON","EDMILSON"],["TONINHO",""],["APARECIDO",""]],
+ u:[], c:[], f:[["BEZERRA",""],["RONAN",""],["HUMBERTO",""]], x:[], af:[["","JAILSON"],["ARAUJO",""]]},
+{d:"2026-11-09",
+ t:[["FERNANDO",""],["DANTAS",""],["WALTER",""],["GEOVA",""],["NILSON",""],["JONH",""],["LUCAS",""],["AVÊDO",""],["MARCIO",""],["DEBERSON",""],["JONATHANS",""],["ARTHUR",""],["LUCAS DA SILVA","ALBERTO"],["CARDOSO",""],["EMERSON",""],["TONINHO",""],["APARECIDO",""]],
+ u:[], c:[["EDEVALDO",""],["FERREIRA",""]], f:[["BEZERRA",""],["RONAN",""],["HUMBERTO",""]], x:[], af:[["","JAILSON"],["ARAUJO",""]]},
+{d:"2026-11-10",
+ t:[["FERNANDO",""],["DANTAS",""],["WALTER",""],["EMERSON",""],["NILSON",""],["JONH",""],["EDEVALDO",""],["AVÊDO",""],["MARCIO",""],["GEOVA",""],["JONATHANS",""],["ARTHUR",""],["LUCAS","LEANDRO"],["CARDOSO",""],["FERREIRA",""],["TONINHO",""],["APARECIDO",""],["LUCAS DA SILVA","ALBERTO"],["","SERGIO"],["MILLON","PAULO"]],
+ u:[], c:[["DEBERSON",""]], f:[["BEZERRA",""],["RONAN",""],["HUMBERTO",""]], x:[], af:[["","JAILSON"],["ARAUJO",""]]},
+{d:"2026-11-11",
+ t:[["FERNANDO",""],["DANTAS",""],["WALTER",""],["GEOVA",""],["NILSON",""],["JONH",""],["EDEVALDO",""],["AVÊDO",""],["MARCIO",""],["DEBERSON",""],["JONATHANS",""],["ARTHUR",""],["LUCAS","ALBERTO"],["CARDOSO",""],["EMERSON",""],["TONINHO",""],["APARECIDO",""],["LUCAS DA SILVA",""]],
+ u:[], c:[["FERREIRA",""]], f:[["BEZERRA",""],["RONAN",""],["HUMBERTO",""]], x:[], af:[["","JAILSON"],["ARAUJO",""]]},
+{d:"2026-11-12",
+ t:[["FERNANDO",""],["DANTAS",""],["WALTER",""],["MILLON",""],["EMERSON",""],["JONH",""],["LUCAS",""],["GEOVA",""],["MARCIO",""],["DEBERSON",""],["EDEVALDO",""],["ARTHUR",""],["LUCAS DA SILVA","ALBERTO"],["CARDOSO",""],["FERREIRA",""],["NILSON","JILVAN"],["TONINHO",""],["APARECIDO",""],["JONATHANS",""]],
+ u:[], c:[["AVÊDO",""]], f:[["BEZERRA",""],["RONAN",""],["HUMBERTO",""]], x:[], af:[["","JAILSON"],["ARAUJO",""]]},
+{d:"2026-11-13",
+ t:[["FERNANDO",""],["DANTAS",""],["WALTER",""],["EMERSON",""],["EDEVALDO",""],["JONH",""],["LUCAS",""],["AVÊDO",""],["MARCIO",""],["DEBERSON",""],["JONATHANS",""],["ARTHUR",""],["LUCAS DA SILVA","ALBERTO"],["GEOVA",""],["FERREIRA",""],["TONINHO",""],["NILSON","EDMILSON"],["APARECIDO",""]],
+ u:[], c:[["CARDOSO",""]], f:[["BEZERRA",""],["RONAN",""],["HUMBERTO",""]], x:[], af:[["","JAILSON"],["ARAUJO",""]]},
+{d:"2026-11-16",
+ t:[["FERNANDO",""],["DANTAS",""],["EMERSON",""],["GEOVA",""],["NILSON",""],["JONH",""],["LUCAS",""],["AVÊDO",""],["MARCIO",""],["DEBERSON",""],["JONATHANS",""],["ARTHUR",""],["LUCAS DA SILVA","ALBERTO"],["CARDOSO",""],["EDEVALDO",""],["TONINHO",""],["APARECIDO",""],["WALTER",""],["FERREIRA",""]],
+ u:[], c:[], f:[["BEZERRA",""],["RONAN",""],["HUMBERTO",""]], x:[], af:[["","JAILSON"],["ARAUJO",""]]},
+{d:"2026-11-17",
+ t:[["FERNANDO",""],["GEOVA",""],["WALTER",""],["DANTAS",""],["NILSON",""],["JONH",""],["EDEVALDO",""],["AVÊDO",""],["MARCIO",""],["DEBERSON",""],["JONATHANS",""],["ARTHUR",""],["LUCAS DA SILVA","ALBERTO"],["CARDOSO",""],["FERREIRA",""],["TONINHO",""],["APARECIDO",""],["LUCAS",""]],
+ u:[], c:[["EMERSON",""]], f:[["BEZERRA",""],["RONAN",""],["HUMBERTO",""]], x:[], af:[["","JAILSON"],["ARAUJO",""]]},
+{d:"2026-11-18",
+ t:[["FERNANDO",""],["GEOVA",""],["WALTER",""],["EMERSON",""],["NILSON",""],["JONH",""],["LUCAS",""],["AVÊDO",""],["MARCIO",""],["DEBERSON",""],["JONATHANS",""],["ARTHUR",""],["LUCAS DA SILVA","ALBERTO"],["CARDOSO",""],["FERREIRA",""],["TONINHO",""],["EDEVALDO",""],["APARECIDO",""]],
+ u:[], c:[["DANTAS",""]], f:[["BEZERRA",""],["RONAN",""],["HUMBERTO",""]], x:[], af:[["","JAILSON"],["ARAUJO",""]]},
+{d:"2026-11-19",
+ t:[["DANTAS",""],["EDEVALDO",""],["WALTER",""],["EMERSON",""],["NILSON",""],["JONH",""],["LUCAS",""],["AVÊDO",""],["MARCIO",""],["DEBERSON",""],["JONATHANS",""],["ARTHUR",""],["LUCAS DA SILVA","ALBERTO"],["CARDOSO",""],["FERREIRA",""],["TONINHO",""],["APARECIDO",""]],
+ u:[], c:[["GEOVA",""],["FERNANDO",""]], f:[["BEZERRA",""],["RONAN",""],["HUMBERTO",""]], x:[], af:[["","JAILSON"],["ARAUJO",""]]},
+{d:"2026-11-23",
+ t:[["FERNANDO",""],["EDEVALDO",""],["WALTER",""],["EMERSON",""],["NILSON",""],["JONH",""],["LUCAS",""],["AVÊDO",""],["MARCIO",""],["MILLON",""],["JONATHANS",""],["ARTHUR",""],["LUCAS DA SILVA","LEANDRO"],["CARDOSO",""],["FERREIRA",""],["TONINHO",""],["APARECIDO",""],["DANTAS",""],["DEBERSON",""]],
+ u:[], c:[["GEOVA","ALBERTO"]], f:[["BEZERRA",""],["RONAN",""],["HUMBERTO",""]], x:[], af:[["","JAILSON"],["ARAUJO",""]]},
+{d:"2026-11-24",
+ t:[["FERNANDO",""],["DANTAS",""],["WALTER",""],["EMERSON",""],["NILSON",""],["JONH",""],["EDEVALDO",""],["AVÊDO",""],["MARCIO",""],["GEOVA",""],["JONATHANS",""],["ARTHUR",""],["DEBERSON","ALBERTO"],["APARECIDO",""],["FERREIRA",""],["TONINHO",""],["CARDOSO",""]],
+ u:[], c:[["LUCAS",""],["LUCAS DA SILVA",""]], f:[["BEZERRA",""],["RONAN",""],["HUMBERTO",""]], x:[], af:[["","JAILSON"],["ARAUJO",""]]},
+{d:"2026-11-25",
+ t:[["FERNANDO",""],["DANTAS",""],["WALTER",""],["GEOVA",""],["EMERSON",""],["JONH",""],["EDEVALDO",""],["AVÊDO",""],["MARCIO",""],["DEBERSON",""],["JONATHANS",""],["ARTHUR",""],["LUCAS DA SILVA","ALBERTO"],["CARDOSO",""],["FERREIRA",""],["TONINHO",""],["LUCAS",""],["APARECIDO",""]],
+ u:[], c:[["NILSON",""]], f:[["BEZERRA",""],["RONAN",""],["HUMBERTO",""]], x:[], af:[["","JAILSON"],["ARAUJO",""]]},
+{d:"2026-11-26",
+ t:[["EDEVALDO",""],["DANTAS",""],["WALTER",""],["EMERSON",""],["NILSON",""],["GEOVA",""],["LUCAS",""],["AVÊDO",""],["MARCIO",""],["DEBERSON",""],["JONATHANS",""],["ARTHUR",""],["LUCAS DA SILVA","ALBERTO"],["CARDOSO",""],["FERREIRA",""],["TONINHO",""],["FERNANDO",""],["JONH",""],["APARECIDO",""]],
+ u:[], c:[], f:[["BEZERRA",""],["RONAN",""],["HUMBERTO",""]], x:[], af:[["","JAILSON"],["ARAUJO",""]]},
+{d:"2026-11-27",
+ t:[["FERNANDO",""],["DANTAS",""],["WALTER",""],["EMERSON",""],["NILSON",""],["JONH",""],["LUCAS",""],["EDEVALDO",""],["MARCIO",""],["DEBERSON",""],["JONATHANS",""],["ARTHUR",""],["LUCAS DA SILVA","ALBERTO"],["CARDOSO",""],["FERREIRA",""],["TONINHO",""],["APARECIDO",""]],
+ u:[["GEOVA",""]], c:[["AVÊDO",""]], f:[["BEZERRA",""],["RONAN",""],["HUMBERTO",""]], x:[], af:[["","JAILSON"],["ARAUJO",""]]},
+];
+
+</script>
+<script>
+(function(){
+"use strict";
+const FERIADOS={"2026-11-02":"Finados","2026-11-15":"Proclamação da República","2026-11-20":"Consciência Negra"};
+const DOW=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"], DOWL=["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"], WEEK_ORDER=[1,2,3,4,5,6,0];
+const LIMITE_DIAS=22, LIMITE_SEQ=6;
+const fmt=(n,d=1)=>Number(n).toLocaleString("pt-BR",{maximumFractionDigits:d});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const title=s=>s.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
+const norm=s=>s.toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+const initials=s=>{const p=s.split(/\s+/);return (p[0][0]+(p[1]?p[1][0]:(p[0][1]||""))).toUpperCase();};
+const art=w=>(w===0||w===6)?"no":"na";
+const plural=(n,s,p)=>n===1?s:p;
+
+/* =================== DADOS =================== */
+const PREF=new Set(EQUIPE_PREFEITURA);
+const home=n=>PREF.has(n)?"P":"U";
+const prefBy=Object.fromEntries(AGENDA_PREFEITURA.map(d=>[d.d,d]));
+const days=AGENDA.slice().sort((a,b)=>a.d<b.d?-1:1).map(x=>{ const [y,m,d]=x.d.split("-").map(Number); const dt=new Date(y,m-1,d);
+  return {U:x,P:prefBy[x.d]||null,key:x.d,dow:dt.getDay(),dd:d,label:String(d).padStart(2,"0")+"/"+String(m).padStart(2,"0"),fer:FERIADOS[x.d]||null}; });
+const N=days.length;
+const isWE=d=>d.dow===0||d.dow===6||!!d.fer;               // plantão
+const isDomFer=d=>d.dow===0||!!d.fer;
+const setOf=rows=>{const s=new Set();(rows||[]).forEach(r=>r.forEach(n=>n&&s.add(n)));return s;};
+
+// papel
+const roleWork={}, roleAny={}, mark=(map,m,o)=>{ if(m) map[m]="M"; if(o&&!map[o]) map[o]="O"; };
+days.forEach(d=>{ [d.U.t,d.U.s,d.P&&d.P.t,d.P&&d.P.u].forEach(rs=>(rs||[]).forEach(r=>mark(roleWork,r[0],r[1])));
+  [d.U.c,d.U.f,d.U.a,d.P&&d.P.c,d.P&&d.P.f,d.P&&d.P.x,d.P&&d.P.af].forEach(rs=>(rs||[]).forEach(r=>mark(roleAny,r[0],r[1]))); });
+const allNames=new Set([...Object.keys(roleWork),...Object.keys(roleAny),...EQUIPE_PREFEITURA]);
+
+// situação global de cada pessoa em cada dia (relativa à equipe de origem)
+// T trabalhou na própria equipe · S sobreaviso · E emprestado à outra equipe · C compensação · F férias · X atestado/afastado · A ausente · "" sem registro
+const ABS_PRI={A:4,X:3,F:2,C:1};
+const status={}; allNames.forEach(n=>status[n]=Array(N).fill(""));
+days.forEach((d,i)=>{
+  const uT=setOf(d.U.t), uS=setOf(d.U.s), pT=setOf(d.P&&d.P.t), pU=setOf(d.P&&d.P.u);
+  const abs={}; const ab=(rows,c)=>(rows||[]).forEach(r=>r.forEach(n=>{ if(n&&(!abs[n]||ABS_PRI[c]>ABS_PRI[abs[n]])) abs[n]=c; }));
+  ab(d.U.c,"C"); ab(d.U.f,"F"); ab(d.U.a,"A"); if(d.P){ ab(d.P.c,"C"); ab(d.P.f,"F"); ab(d.P.x,"X"); ab(d.P.af,"X"); }
+  allNames.forEach(n=>{ let s="";
+    if(home(n)==="P"){ if(uT.has(n)||uS.has(n)||pU.has(n)) s="E"; else if(pT.has(n)) s="T"; else s=abs[n]||""; }
+    else { if(pT.has(n)) s="E"; else if(uT.has(n)) s="T"; else if(uS.has(n)) s="S"; else s=abs[n]||""; }
+    status[n][i]=s; });
+});
+const roleOf=n=>roleWork[n]||roleAny[n]||"O";
+
+// empréstimos prefeitura -> unificada (usado nas duas páginas)
+const loanPU=days.map((d,i)=>EQUIPE_PREFEITURA.filter(n=>status[n][i]==="E").length);
+const loanUP=days.map((d,i)=>[...allNames].filter(n=>home(n)==="U"&&status[n][i]==="E").length);
+
+/* =================== MODELO POR PÁGINA =================== */
+function buildPage(team){
+  const other=team==="U"?"P":"U";
+  const agendaDay=days.map(d=>team==="U"?true:!!d.P);
+  const people=[];
+  allNames.forEach(n=>{
+    const st=status[n];
+    if(home(n)===team){
+      let best=0,cur=0; st.forEach(s=>{ if(s==="T"||s==="S"||s==="E"){cur++;best=Math.max(best,cur);} else cur=0; });
+      const c=k=>st.filter(s=>s===k).length;
+      const plant=st.filter((s,i)=>s==="E"&&isWE(days[i])).length;
+      people.push({name:n,kind:"member",role:roleOf(n),st,own:c("T")+c("S"),emp:c("E"),worked:c("T")+c("S")+c("E"),comp:c("C"),fer:c("F"),afa:c("X"),aus:c("A"),streak:best,plant});
+    } else if(st.includes("E")){
+      const pst=st.map(s=>s==="E"?"V":"");
+      const plant=pst.filter((s,i)=>s==="V"&&isWE(days[i])).length;
+      people.push({name:n,kind:"visitor",role:roleOf(n),st:pst,own:0,emp:pst.filter(s=>s==="V").length,worked:pst.filter(s=>s==="V").length,comp:0,fer:0,afa:0,aus:0,streak:0,plant});
+    }
+  });
+  const cnt={M:Array(N).fill(0),O:Array(N).fill(0),V:Array(N).fill(0),VM:Array(N).fill(0),VO:Array(N).fill(0),OUT:Array(N).fill(0),OUTM:Array(N).fill(0),OUTO:Array(N).fill(0),C:Array(N).fill(0),F:Array(N).fill(0),X:Array(N).fill(0)};
+  people.forEach(p=>p.st.forEach((s,i)=>{
+    if(p.kind==="member"){ if(s==="T"||s==="S") cnt[p.role][i]++; if(s==="E"){ cnt.OUT[i]++; cnt["OUT"+p.role][i]++; } if(s==="C") cnt.C[i]++; if(s==="F") cnt.F[i]++; if(s==="X") cnt.X[i]++; }
+    else if(s==="V"){ cnt.V[i]++; cnt["V"+p.role][i]++; }
+  }));
+  const pairMap={};
+  days.forEach(d=>{ const src=team==="U"?d.U:d.P; if(!src) return; (src.t||[]).forEach(([m,o])=>{ if(m&&o){ const k=m+"||"+o; pairMap[k]=(pairMap[k]||0)+1; } }); });
+  const pairs=Object.entries(pairMap).map(([k,v])=>{const [m,o]=k.split("||");return {m,o,v};}).sort((a,b)=>b.v-a.v||a.m.localeCompare(b.m));
+  return {team,other,agendaDay,people,cnt,pairs};
+}
+const PAGES={U:buildPage("U"),P:buildPage("P")};
+
+/* =================== SUGESTÃO DE FOLGA POR FUNCIONÁRIO ===================
+   1) Demanda por dia da semana e por função (feriados fora). Na prefeitura, soma o plantão na UNIFICADA.
+   2) Cota de folgas por dia = sobra de pessoal (pessoas da função − demanda), distribuída pelo maior resto.
+   3) Cada pessoa recebe o par de dias com maior afinidade (onde ela já costuma folgar) + bônus para folgas seguidas,
+      respeitando a cota. Se não couber, fica com o melhor par possível e o dia é marcado como acima da cota. */
+const consecutive=(a,b)=>((a-b+7)%7===1)||((b-a+7)%7===1);
+function buildSuggestions(pg){
+  const out={}, quota={};
+  ["M","O"].forEach(role=>{
+    const mem=pg.people.filter(p=>p.kind==="member"&&p.role===role&&p.worked>0);
+    const H=mem.length; if(!H) return;
+    const dem={}; WEEK_ORDER.forEach(w=>{ const idx=days.map((d,i)=>i).filter(i=>days[i].dow===w&&!days[i].fer);
+      const f=i=>pg.cnt[role][i]+pg.cnt["V"+role][i]+(pg.team==="P"?pg.cnt["OUT"+role][i]:0);
+      dem[w]=idx.length?idx.reduce((s,i)=>s+f(i),0)/idx.length:0; });
+    const rows=WEEK_ORDER.map(w=>({w,slack:Math.max(0,H-Math.ceil(dem[w]))})), tot=2*H, sl=rows.reduce((s,r)=>s+r.slack,0);
+    rows.forEach(r=>{ r.raw=sl?Math.min(tot,sl)*r.slack/sl:0; r.cap=Math.min(r.slack,Math.floor(r.raw)); });
+    let rest=Math.min(tot,sl)-rows.reduce((s,r)=>s+r.cap,0); rows.slice().sort((a,b)=>(b.raw-b.cap)-(a.raw-a.cap)).forEach(r=>{ if(rest>0&&r.cap<r.slack){r.cap++;rest--;} });
+    const cap={}; rows.forEach(r=>cap[r.w]=r.cap); quota[role]={...cap};
+    const offs={}; WEEK_ORDER.forEach(w=>offs[w]=0);
+    // falta relativa no dia se mais uma pessoa folgar (usada só quando não há cota sobrando)
+    const short=w=>{ const need=Math.ceil(dem[w]); return need?Math.max(0,need-(H-offs[w]-1))/need:0; };
+    // afinidade: com que frequência a pessoa NÃO trabalhou naquele dia da semana (compensação pesa mais)
+    const aff=p=>{ const a={}; WEEK_ORDER.forEach(w=>{ let n=0,s=0; days.forEach((d,i)=>{ if(d.dow!==w||d.fer) return; const st=p.st[i]; if(st==="F"||st==="X") return; n++; if(st==="C") s+=1.5; else if(st===""||st==="A") s+=1; }); a[w]=n?Math.min(1,s/n):0; }); return a; };
+    const order=mem.map(p=>({p,a:aff(p)})).sort((x,y)=>y.p.worked-x.p.worked||x.p.name.localeCompare(y.p.name));
+    const pairs=[]; for(let i=0;i<7;i++) for(let j=i+1;j<7;j++) pairs.push([WEEK_ORDER[i],WEEK_ORDER[j]]);
+    order.forEach(({p,a})=>{
+      const sc=([x,y])=>a[x]+a[y]+(consecutive(x,y)?0.35:0)+0.02*((cap[x]||0)+(cap[y]||0))/H;
+      let best=null,bs=-1e9; pairs.forEach(pr=>{ if(cap[pr[0]]>0&&cap[pr[1]]>0){ const s=sc(pr); if(s>bs){bs=s;best=pr;} } });
+      let over=[];
+      if(!best){ pairs.forEach(pr=>{ const s=sc(pr)-10*(short(pr[0])+short(pr[1])); if(s>bs){bs=s;best=pr;} }); over=best.filter(w=>!(cap[w]>0)); }
+      best=best.slice(); best.forEach(w=>{ cap[w]--; offs[w]++; });
+      best.sort((x,y)=>WEEK_ORDER.indexOf(x)-WEEK_ORDER.indexOf(y));
+      if(best[0]===1&&best[1]===0) best.reverse(); // dom+seg aparece como "Dom e Seg"
+      const habit=WEEK_ORDER.filter(w=>a[w]>=0.5).sort((x,y)=>a[y]-a[x]);
+      const reasons=[];
+      const used=best.filter(w=>a[w]>=0.5);
+      if(used.length) reasons.push(`já costuma folgar ${used.map(w=>(w===0||w===6?"aos ":"às ")+DOWL[w].toLowerCase()+"s").join(" e ")}`);
+      if(consecutive(best[0],best[1])) reasons.unshift("folgas seguidas");
+      if(!used.length&&!over.length) reasons.push("dias com sobra de pessoal");
+      out[p.name]={days:best,over,reason:reasons.join(" · "),habit:habit[0]};
+    });
+  });
+  pg.people.filter(p=>p.kind==="member"&&p.worked===0).forEach(p=>{ out[p.name]={days:[],over:[],reason:p.afa?"afastado no período":p.fer?"de férias no período":"sem registros",habit:null}; });
+  pg.sugg=out; pg.quota=quota;
+}
+buildSuggestions(PAGES.U); buildSuggestions(PAGES.P);
+
+/* =================== ESTADO =================== */
+const state={team:"U",role:"all",base:"all",q:"",tab:"M",sort:{k:"worked",dir:-1}};
+const PG=()=>PAGES[state.team];
+const TXT={
+  U:{name:"Equipe UNIFICADA",short:"UNIFICADA",visLabel:"Emprestados da prefeitura",visShort:"da prefeitura",visColor:"var(--pref)",visCls:"fromP",outLabel:"Cedidos à prefeitura",outCls:"toP",outLetter:"P",visAv:"vP"},
+  P:{name:"Equipe Prefeitura",short:"Prefeitura",visLabel:"Vindos da UNIFICADA",visShort:"da UNIFICADA",visColor:"var(--uni)",visCls:"fromU",outLabel:"Emprestados à UNIFICADA",outCls:"toU",outLetter:"U",visAv:"vU"}
+};
+const T=()=>TXT[state.team];
+const showM=()=>state.role!=="O", showO=()=>state.role!=="M";
+const roleOk=p=>state.role==="all"||p.role===state.role;
+const qOk=p=>!state.q||norm(p.name).includes(state.q);
+const visM=i=>showM()?PG().cnt.VM[i]:0, visO=i=>showO()?PG().cnt.VO[i]:0;
+const vis=i=>visM(i)+visO(i);
+const own=i=>(showM()?PG().cnt.M[i]:0)+(showO()?PG().cnt.O[i]:0);
+const val=i=>own(i)+vis(i);
+const inBase=d=>state.base==="all"||(state.base==="uteis"&&d.dow>=1&&d.dow<=5&&!d.fer)||(state.base==="sab"&&d.dow===6&&!d.fer)||(state.base==="dom"&&(d.dow===0||!!d.fer));
+const baseIdx=()=>days.map((d,i)=>i).filter(i=>inBase(days[i])&&PG().agendaDay[i]);
+const members=()=>PG().people.filter(p=>p.kind==="member");
+const ativos=()=>members().filter(p=>roleOk(p)&&p.worked>0).length;
+function weekAvg(){ const o={}; WEEK_ORDER.forEach(w=>{ const idx=days.map((d,i)=>i).filter(i=>days[i].dow===w&&!days[i].fer);
+  const a=f=>idx.length?idx.reduce((s,i)=>s+f(i),0)/idx.length:0;
+  const outF=i=>state.team==="P"?(showM()?PG().cnt.OUTM[i]:0)+(showO()?PG().cnt.OUTO[i]:0):0;
+  o[w]={n:idx.length,own:a(own),vis:a(vis),out:a(outF),M:a(i=>showM()?PG().cnt.M[i]:0),O:a(i=>showO()?PG().cnt.O[i]:0)}; o[w].tot=o[w].own+o[w].vis+o[w].out; }); return o; }
+function needed(){ const wa=weekAvg(), d=WEEK_ORDER.map(w=>wa[w].tot); return Math.ceil(Math.max(Math.max(...d),d.reduce((s,v)=>s+v,0)/5)); }
+
+/* =================== TOOLTIP =================== */
+const tip=document.getElementById("tip");
+function showTip(h,ev){ tip.innerHTML=h; tip.style.opacity=1; const p=14; let x=ev.clientX+p,y=ev.clientY+p; const r=tip.getBoundingClientRect();
+  if(x+r.width>innerWidth-8) x=ev.clientX-r.width-p; if(y+r.height>innerHeight-8) y=ev.clientY-r.height-p; tip.style.left=x+"px"; tip.style.top=y+"px"; }
+const hideTip=()=>tip.style.opacity=0;
+const trow=(l,v,c)=>`<div class="tr"><span>${c?`<i class="sw" style="background:${c}"></i>`:""}${l}</span><b>${v}</b></div>`;
+
+/* =================== SVG helpers =================== */
+const niceMax=v=>v<=5?5:v<=10?10:Math.ceil(v/(v<=40?5:10))*(v<=40?5:10);
+function roundTop(x,y,w,h,r){ r=Math.min(r,w/2,h); if(h<=0) return ""; return `M${x},${y+h}V${y+r}Q${x},${y} ${x+r},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y+r}V${y+h}Z`; }
+function stackN(x,bw,y,parts){ const base=y(0); let s="", acc=0; const last=parts.map(p=>p.v>0).lastIndexOf(true);
+  parts.forEach((p,k)=>{ if(p.v<=0) return; const b=acc>0?y(acc)-2:base, t=y(acc+p.v); acc+=p.v;
+    s+= k===last?`<path d="${roundTop(x,t,bw,b-t,4)}" fill="${p.c}"/>`:`<rect x="${x}" y="${t}" width="${bw}" height="${Math.max(0,b-t)}" fill="${p.c}"/>`; }); return s; }
+function grid(s,m,iw,y,max){ const step=max<=10?(max<=5?1:2):max<=20?5:10; for(let v=0;v<=max;v+=step) s.push(`<line x1="${m.l}" x2="${m.l+iw}" y1="${y(v)}" y2="${y(v)}" stroke="${v?"var(--line-2)":"var(--line)"}"/><text x="${m.l-10}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--ink-3)">${v}</text>`); }
+const legendRoles=()=>(showM()?`<span><i class="sw" style="background:var(--mot)"></i>Motoristas</span>`:"")+(showO()?`<span><i class="sw" style="background:var(--ope)"></i>Operadores</span>`:"")+`<span><i class="sw" style="background:${T().visColor}"></i>${T().visLabel}</span>`;
+function spark(values,w,h,color){ const max=Math.max(...values,1),min=Math.min(...values),st=w/(values.length-1);
+  const d=values.map((v,i)=>(i?"L":"M")+(i*st).toFixed(1)+","+(h-3-((v-min)/(max-min||1))*(h-6)).toFixed(1)).join("");
+  return `<svg class="spark" width="100%" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}L${w},${h}L0,${h}Z" fill="${color}" opacity=".10"/><path d="${d}" fill="none" stroke="${color}" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>`; }
+
+/* =================== KPIs =================== */
+function renderKpis(){
+  const idx=baseIdx(), pg=PG();
+  const avg=f=>idx.length?idx.reduce((s,i)=>s+f(i),0)/idx.length:0;
+  const aM=avg(i=>showM()?pg.cnt.M[i]:0), aO=avg(i=>showO()?pg.cnt.O[i]:0), aV=avg(vis), aT=aM+aO+aV;
+  const H=ativos(), need=needed(), diff=H-need, acima=members().filter(p=>roleOk(p)&&p.worked>LIMITE_DIAS).length;
+  const baseTxt={all:state.team==="U"?"todos os 30 dias":"dias com agenda",uteis:"seg a sex, sem feriados",sab:"sábados",dom:"domingos e feriados"}[state.base];
+  const sparkVals=days.map((d,i)=>pg.agendaDay[i]?val(i):0);
+  const na=!idx.length;
+  document.getElementById("kpis").innerHTML=`
+   <div class="kpi hero ${state.team==="P"?"p":""}"><div class="kl">Pessoas na agenda por dia, em média</div><div class="kv num">${na?"–":fmt(aT)}</div><div class="kf">${na?"Esta equipe não tem agenda nesses dias":`Base: ${baseTxt} (${idx.length} dias)`}</div>${spark(sparkVals,300,36,state.team==="U"?"var(--mot)":"var(--pref)")}</div>
+   <div class="kpi"><div class="kl"><span class="dot" style="background:var(--mot)"></span>Motoristas da equipe</div><div class="kv num">${showM()&&!na?fmt(aM):"–"}</div><div class="kf">por dia</div></div>
+   <div class="kpi"><div class="kl"><span class="dot" style="background:var(--ope)"></span>Operadores da equipe</div><div class="kv num">${showO()&&!na?fmt(aO):"–"}</div><div class="kf">por dia</div></div>
+   <div class="kpi"><div class="kl"><span class="dot" style="background:${T().visColor}"></span>${T().visLabel}</div><div class="kv num">${na?"–":fmt(aV)}</div><div class="kf">${!na&&aT?fmt(aV/aT*100,0)+"% de quem está na agenda":"por dia"}</div></div>
+   <div class="kpi"><div class="kl">Equipe própria ativa / necessária</div><div class="kv num">${H}<small>/ ${need}</small></div><div class="kf"><span class="pill ${diff>=0?"ok":"bad"}">${diff>=0?"+"+diff+" de folga":"faltam "+(-diff)}</span></div></div>
+   <div class="kpi"><div class="kl">Acima de ${LIMITE_DIAS} dias no mês</div><div class="kv num">${acima}<small>/ ${H}</small></div><div class="kf"><span class="pill ${acima?"bad":"ok"}">${H?fmt(acima/H*100,0):0}% da equipe</span></div></div>`;
+  return aT;
+}
+
+/* =================== GRÁFICO DIÁRIO =================== */
+function drawDaily(avgT){
+  const pg=PG(), el=document.getElementById("chartDaily"), W=Math.max(el.clientWidth,280), H=290, m={t:12,r:64,b:44,l:34};
+  const iw=W-m.l-m.r, ih=H-m.t-m.b, band=iw/N, bw=Math.max(5,Math.min(20,band*.6));
+  const max=niceMax(Math.max(1,...days.map((d,i)=>val(i)))), y=v=>m.t+ih-(v/max)*ih, s=[`<svg width="${W}" height="${H}" role="img" aria-label="Pessoas na agenda por dia">`];
+  days.forEach((d,i)=>{ if(isWE(d)) s.push(`<rect x="${m.l+i*band}" y="${m.t}" width="${band}" height="${ih}" fill="var(--weekend)" rx="3"/>`); });
+  grid(s,m,iw,y,max);
+  days.forEach((d,i)=>{ const x=m.l+i*band+(band-bw)/2, cx=m.l+i*band+band/2;
+    if(!pg.agendaDay[i]){ s.push(`<text x="${cx}" y="${y(0)-6}" text-anchor="middle" font-size="9.5" fill="var(--ink-3)" transform="rotate(-90 ${cx} ${y(0)-6})" dy="3">sem agenda</text>`); }
+    else s.push(`<g opacity="${inBase(d)?1:.28}">${stackN(x,bw,y,[{v:showM()?pg.cnt.M[i]:0,c:"var(--mot)"},{v:showO()?pg.cnt.O[i]:0,c:"var(--ope)"},{v:vis(i),c:T().visColor}])}</g>`);
+    if(band>=20||i%2===0) s.push(`<text x="${cx}" y="${H-m.b+17}" text-anchor="middle" font-size="11.5" fill="var(--ink-2)">${d.dd}</text><text x="${cx}" y="${H-m.b+31}" text-anchor="middle" font-size="10" fill="${isWE(d)?"var(--mot)":"var(--ink-3)"}">${DOW[d.dow]}${d.fer?"*":""}</text>`); });
+  if(baseIdx().length){ const ya=y(avgT); s.push(`<line x1="${m.l}" x2="${m.l+iw}" y1="${ya}" y2="${ya}" stroke="var(--ink-2)" stroke-width="1.4" stroke-dasharray="4 4"/><rect x="${m.l+iw+6}" y="${ya-11}" width="52" height="22" rx="6" fill="var(--ink)"/><text x="${m.l+iw+32}" y="${ya+4}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--panel)">${fmt(avgT)}</text>`); }
+  days.forEach((d,i)=>s.push(`<rect class="hit" data-i="${i}" x="${m.l+i*band}" y="${m.t}" width="${band}" height="${ih}" fill="transparent"/>`));
+  el.innerHTML=s.join("")+"</svg>";
+  el.querySelectorAll(".hit").forEach(r=>{ r.addEventListener("mousemove",ev=>{ const i=+r.dataset.i,d=days[i];
+    let h=`<div class="tt">${DOWL[d.dow]}, ${d.label}${d.fer?` · ${d.fer}`:""}</div>`;
+    if(!pg.agendaDay[i]) h+=`<div class="muted">Sem agenda da prefeitura neste dia.</div>`;
+    else{ if(showM()) h+=trow("Motoristas da equipe",pg.cnt.M[i],"var(--mot)"); if(showO()) h+=trow("Operadores da equipe",pg.cnt.O[i],"var(--ope)"); h+=trow(T().visLabel,vis(i),T().visColor)+trow("Total na agenda",val(i)); }
+    h+="<hr>"+trow(T().outLabel,pg.cnt.OUT[i])+trow("Em compensação",pg.cnt.C[i])+trow("Férias / afastados",pg.cnt.F[i]+pg.cnt.X[i]);
+    showTip(h,ev); r.setAttribute("fill","rgba(127,140,160,.10)"); }); r.addEventListener("mouseleave",()=>{hideTip(); r.setAttribute("fill","transparent");}); });
+  let pk=-1; days.forEach((d,i)=>{ if(pg.agendaDay[i]&&(pk<0||val(i)>val(pk))) pk=i; });
+  document.getElementById("dailyTitle").textContent=`Pessoas na agenda da ${T().short}, por dia`;
+  document.getElementById("legDaily").innerHTML=legendRoles()+`<span><i class="sw dash"></i>Média</span>`;
+  document.getElementById("dailySub").textContent=`Dia mais cheio: ${DOWL[days[pk].dow].toLowerCase()}, ${days[pk].label}, com ${val(pk)} pessoas. Quem estava emprestado à outra equipe aparece só na dica ao passar o mouse.`;
+}
+
+/* =================== PLANTÃO E EMPRÉSTIMOS =================== */
+function renderLoans(){
+  const uniPage=PAGES.U, tot=loanPU.reduce((a,b)=>a+b,0);
+  const pIdx=days.map((d,i)=>i).filter(i=>isWE(days[i])), dIdx=days.map((d,i)=>i).filter(i=>isDomFer(days[i]));
+  const plant=pIdx.reduce((s,i)=>s+loanPU[i],0), domf=dIdx.reduce((s,i)=>s+loanPU[i],0);
+  const prefPeople=EQUIPE_PREFEITURA.filter(n=>status[n].includes("E"));
+  const uniOnPlant=pIdx.reduce((s,i)=>s+uniPage.cnt.M[i]+uniPage.cnt.O[i]+uniPage.cnt.V[i],0);
+  const daysNeeded=loanPU.filter(v=>v>0).length;
+  const back=loanUP.reduce((a,b)=>a+b,0);
+  document.getElementById("loanTitle").innerHTML=state.team==="U"?`Reforço da prefeitura e plantão <span class="tag t-pref"><i></i>${daysNeeded} dias com reforço</span>`:`Empréstimos à UNIFICADA e plantão <span class="tag t-pref"><i></i>${prefPeople.length} pessoas emprestadas</span>`;
+  document.getElementById("loanKpis").innerHTML=`
+   <div class="kpi hero p"><div class="kl">Diárias da prefeitura na UNIFICADA</div><div class="kv num">${tot}</div><div class="kf">${prefPeople.length} pessoas diferentes · ${daysNeeded} de ${N} dias</div></div>
+   <div class="kpi"><div class="kl">Em plantão (sáb, dom e feriado)</div><div class="kv num">${plant}</div><div class="kf"><span class="pill pref">${tot?fmt(plant/tot*100,0):0}% das diárias</span></div></div>
+   <div class="kpi"><div class="kl">Domingos e feriados</div><div class="kv num">${domf}</div><div class="kf">média de ${fmt(dIdx.length?domf/dIdx.length:0)} por dia</div></div>
+   <div class="kpi"><div class="kl">Média por dia de plantão</div><div class="kv num">${fmt(pIdx.length?plant/pIdx.length:0)}</div><div class="kf">em ${pIdx.length} dias de plantão</div></div>
+   <div class="kpi"><div class="kl">Do plantão da UNIFICADA</div><div class="kv num">${uniOnPlant?fmt(plant/uniOnPlant*100,0):0}%</div><div class="kf">das pessoas eram da prefeitura</div></div>`;
+  // gráfico
+  const el=document.getElementById("chartLoan"), W=Math.max(el.clientWidth,280), H=230, m={t:18,r:10,b:42,l:30};
+  const iw=W-m.l-m.r, ih=H-m.t-m.b, band=iw/N, bw=Math.max(5,Math.min(18,band*.6)), max=niceMax(Math.max(1,...loanPU)), y=v=>m.t+ih-(v/max)*ih, s=[`<svg width="${W}" height="${H}" role="img" aria-label="Emprestados por dia">`];
+  days.forEach((d,i)=>{ if(isWE(d)) s.push(`<rect x="${m.l+i*band}" y="${m.t}" width="${band}" height="${ih}" fill="var(--weekend)" rx="3"/>`); });
+  grid(s,m,iw,y,max);
+  days.forEach((d,i)=>{ const x=m.l+i*band+(band-bw)/2, cx=m.l+i*band+band/2, v=loanPU[i];
+    if(v>0){ s.push(`<path d="${roundTop(x,y(v),bw,y(0)-y(v),4)}" fill="var(--pref)" opacity="${isWE(d)?1:.55}"/>`); if(isWE(d)) s.push(`<text x="${cx}" y="${y(v)-5}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">${v}</text>`); }
+    if(band>=20||i%2===0) s.push(`<text x="${cx}" y="${H-m.b+16}" text-anchor="middle" font-size="11" fill="var(--ink-2)">${d.dd}</text><text x="${cx}" y="${H-m.b+29}" text-anchor="middle" font-size="10" fill="${isWE(d)?"var(--mot)":"var(--ink-3)"}">${DOW[d.dow]}${d.fer?"*":""}</text>`);
+    s.push(`<rect class="hit" data-i="${i}" x="${m.l+i*band}" y="${m.t}" width="${band}" height="${ih}" fill="transparent"/>`); });
+  el.innerHTML=s.join("")+"</svg>";
+  el.querySelectorAll(".hit").forEach(r=>{ r.addEventListener("mousemove",ev=>{ const i=+r.dataset.i,d=days[i];
+    const who=EQUIPE_PREFEITURA.filter(n=>status[n][i]==="E").map(title);
+    const uniTot=uniPage.cnt.M[i]+uniPage.cnt.O[i]+uniPage.cnt.V[i];
+    showTip(`<div class="tt">${DOWL[d.dow]}, ${d.label}${d.fer?` · ${d.fer}`:""}${isWE(d)?" · plantão":""}</div>${trow("Da prefeitura na UNIFICADA",loanPU[i],"var(--pref)")}${trow("Total na agenda da UNIFICADA",uniTot)}${uniTot?trow("Participação",fmt(loanPU[i]/uniTot*100,0)+"%"):""}${who.length?`<hr><div class="muted" style="max-width:240px">${who.join(", ")}</div>`:""}`,ev);
+    r.setAttribute("fill","rgba(127,140,160,.10)"); }); r.addEventListener("mouseleave",()=>{hideTip(); r.setAttribute("fill","transparent");}); });
+  // ranking de dias
+  const topDays=days.map((d,i)=>({d,i,v:loanPU[i]})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v).slice(0,3);
+  const wdAvg=w=>{ const idx=days.map((d,i)=>i).filter(i=>days[i].dow===w); return idx.length?idx.reduce((s,i)=>s+loanPU[i],0)/idx.length:0; };
+  document.getElementById("insLoan").innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg><div>Os dias que mais precisaram de reforço foram ${topDays.map(x=>`<b>${DOWL[x.d.dow].toLowerCase()} ${x.d.label}</b> (${x.v})`).join(", ")}. Em média, a UNIFICADA recebe <b>${fmt(wdAvg(6))}</b> pessoas da prefeitura aos sábados e <b>${fmt(wdAvg(0))}</b> aos domingos. No sentido contrário, a UNIFICADA cedeu <b>${back} diárias</b> à prefeitura, todas em dias úteis.</div>`;
+  // tabela por pessoa
+  const rows=EQUIPE_PREFEITURA.map(n=>{ const st=status[n]; const e=st.map((s,i)=>s==="E"?i:-1).filter(i=>i>=0);
+    return {n,tot:e.length,pl:e.filter(i=>isWE(days[i])).length,df:e.filter(i=>isDomFer(days[i])).length,ut:e.filter(i=>!isWE(days[i])).length}; })
+    .filter(r=>r.tot>0&&(!state.q||norm(r.n).includes(state.q))&&(state.role==="all"||roleOf(r.n)===state.role)).sort((a,b)=>b.tot-a.tot||b.pl-a.pl||a.n.localeCompare(b.n));
+  const mx=Math.max(1,...rows.map(r=>r.tot));
+  document.getElementById("tblLoan").innerHTML=`<thead><tr><th>Funcionário da prefeitura</th><th class="r">Diárias</th><th class="r">Plantões</th><th class="r">Dom/fer.</th><th class="r">Úteis</th></tr></thead><tbody>`+
+    (rows.length?rows.map(r=>`<tr><td><div class="person"><span class="av vP">${initials(title(r.n))}</span>${esc(title(r.n))}</div></td><td class="r"><span class="prog"><b>${r.tot}</b><span class="b" style="width:60px"><i style="width:${r.pl/mx*100}%;background:var(--pref)"></i><i style="width:${r.ut/mx*100}%;background:var(--pref);opacity:.4"></i></span></span></td><td class="r">${r.pl}</td><td class="r">${r.df}</td><td class="r">${r.ut}</td></tr>`).join(""):`<tr><td colspan="5" class="muted" style="padding:16px">Nenhum empréstimo com os filtros atuais.</td></tr>`)+"</tbody>";
+}
+
+/* =================== SEMANA E FOLGAS =================== */
+function drawWeek(){
+  const wa=weekAvg(), el=document.getElementById("chartWeek"), W=Math.max(el.clientWidth,280), H=260, m={t:28,r:6,b:32,l:30};
+  const iw=W-m.l-m.r, ih=H-m.t-m.b, band=iw/7, bw=Math.min(48,band*.56), max=niceMax(Math.max(1,...WEEK_ORDER.map(w=>wa[w].tot))), y=v=>m.t+ih-(v/max)*ih;
+  const work=WEEK_ORDER.filter(w=>wa[w].n>0), sorted=WEEK_ORDER.slice().sort((a,b)=>wa[a].tot-wa[b].tot), light=new Set(sorted.slice(0,2));
+  const s=[`<svg width="${W}" height="${H}" role="img" aria-label="Média por dia da semana">`]; grid(s,m,iw,y,max);
+  WEEK_ORDER.forEach((w,j)=>{ const x=m.l+j*band+(band-bw)/2;
+    if(light.has(w)) s.push(`<rect x="${m.l+j*band+4}" y="${m.t-22}" width="${band-8}" height="${ih+22}" rx="8" fill="var(--ok-soft)"/>`);
+    s.push(stackN(x,bw,y,[{v:wa[w].M,c:"var(--mot)"},{v:wa[w].O,c:"var(--ope)"},{v:wa[w].vis,c:T().visColor},{v:wa[w].out,c:"var(--pref)"}])+`<text x="${x+bw/2}" y="${y(wa[w].tot)-7}" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ink)">${fmt(wa[w].tot)}</text>`);
+    s.push(`<text x="${x+bw/2}" y="${H-m.b+20}" text-anchor="middle" font-size="12.5" font-weight="${light.has(w)?700:500}" fill="${light.has(w)?"var(--ok)":"var(--ink-2)"}">${DOW[w]}</text><rect class="hit" data-w="${w}" x="${m.l+j*band}" y="${m.t}" width="${band}" height="${ih}" fill="transparent"/>`); });
+  el.innerHTML=s.join("")+"</svg>";
+  el.querySelectorAll(".hit").forEach(r=>{ r.addEventListener("mousemove",ev=>{ const w=+r.dataset.w; let h=`<div class="tt">${DOWL[w]}</div>`;
+    if(showM()) h+=trow("Motoristas da equipe",fmt(wa[w].M),"var(--mot)"); if(showO()) h+=trow("Operadores da equipe",fmt(wa[w].O),"var(--ope)"); h+=trow(T().visLabel,fmt(wa[w].vis),T().visColor)+(state.team==="P"?trow("Plantão / empréstimo à UNIFICADA",fmt(wa[w].out),"var(--pref)"):"")+trow("Total",fmt(wa[w].tot)); showTip(h,ev); }); r.addEventListener("mouseleave",hideTip); });
+  document.getElementById("legWeek").innerHTML=legendRoles()+(state.team==="P"?`<span><i class="sw" style="background:var(--pref)"></i>Plantão na UNIFICADA</span>`:"")+`<span><i class="sw" style="background:var(--ok-soft);box-shadow:inset 0 0 0 1px var(--ok)"></i>Melhores dias para folga</span>`;
+  document.getElementById("weekSub").textContent=state.team==="U"?"Inclui quem veio emprestado da prefeitura. Feriados ficam fora desta média.":"Soma o trabalho na agenda da prefeitura e o plantão na UNIFICADA (roxo). A prefeitura não tem agenda própria aos sábados e domingos.";
+  const hv=sorted.slice(-2).reverse(), dn=w=>DOWL[w].toLowerCase();
+  const satVis=wa[6].vis, sunVis=wa[0].vis;
+  document.getElementById("insWeek").innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg><div>Prefira folgas ${art(sorted[0])} <b>${dn(sorted[0])}</b> e ${art(sorted[1])} <b>${dn(sorted[1])}</b>. Evite ${art(hv[0])} <b>${dn(hv[0])}</b> e ${art(hv[1])} <b>${dn(hv[1])}</b>.`+
+    (state.team==="U"?` Aos sábados, em média ${fmt(satVis)} das ${fmt(wa[6].tot)} pessoas vêm da prefeitura.`:` A folga da equipe precisa considerar os plantões de fim de semana na UNIFICADA (seção acima).`)+`</div>`;
+}
+function renderPlan(){
+  const wa=weekAvg(), H=ativos(), pg=PG();
+  const mem=members().filter(p=>roleOk(p)&&p.worked>0);
+  const rows=WEEK_ORDER.map(w=>{ const d=wa[w].tot, need=Math.round(d); const off=mem.filter(p=>(pg.sugg[p.name]?.days||[]).includes(w)).length; return {w,d,need,off}; });
+  const tot=2*H;
+  const maxOff=Math.max(1,...rows.map(r=>r.off));
+  document.getElementById("tblPlan").innerHTML=`<thead><tr><th>Dia</th><th class="r">Demanda média</th><th class="r">Folgas sugeridas</th><th class="r">Ficam disponíveis</th></tr></thead><tbody>`+
+    rows.map(r=>`<tr><td>${DOWL[r.w]}</td><td class="r">${fmt(r.d)}</td><td class="r"><span class="prog"><b>${r.off}</b><span class="b"><i style="width:${r.off/maxOff*100}%;background:var(--folga)"></i></span></span></td><td class="r">${H-r.off}</td></tr>`).join("")+
+    `</tbody><tfoot><tr><td>Semana</td><td class="r">${fmt(rows.reduce((s,r)=>s+r.d,0))}</td><td class="r">${rows.reduce((s,r)=>s+r.off,0)}</td><td></td></tr></tfoot>`;
+  const short=rows.filter(r=>H-r.off<r.need);
+  const extra=state.team==="U"?` A demanda inclui quem veio da prefeitura. Com equipe própria suficiente, esse reforço deixa de ser necessário.`:` Sábados e domingos não têm agenda da prefeitura, mas parte da equipe vai para o plantão da UNIFICADA.`;
+  document.getElementById("insPlan").innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.5 10 17l9-10"/></svg><div>Base de <b>${H} pessoas da equipe</b> com 2 folgas cada, ou seja, ${tot} folgas por semana. `+(short.length?`<span style="color:var(--alerta)">Com essas folgas, faltam pessoas em ${short.length===7?"todos os dias":short.length+" "+plural(short.length,"dia","dias")}: ${short.map(r=>`${DOW[r.w]} ${r.need-(H-r.off)}`).join(", ")}.</span>`:"Todos os dias ficam cobertos.")+extra+`</div>`;
+}
+
+/* =================== FOLGA POR FUNCIONÁRIO =================== */
+function renderSugg(){
+  const pg=PG(), wa=weekAvg();
+  const mem=members().filter(p=>roleOk(p));
+  const act=mem.filter(p=>p.worked>0), H=act.length;
+  // faixa da semana
+  document.getElementById("suggStrip").innerHTML=WEEK_ORDER.map(w=>{
+    const off=act.filter(p=>(pg.sugg[p.name]?.days||[]).includes(w));
+    const offM=off.filter(p=>p.role==="M").length, offO=off.length-offM, avail=H-off.length, need=Math.round(wa[w].tot);
+    return `<div class="wd${avail<need?" warn":""}" title="${DOWL[w]}: ${off.length} de folga, ${avail} disponíveis para uma demanda média de ${fmt(wa[w].tot)}"><b>${DOWL[w]}</b><div class="n num">${off.length}<small>de folga</small></div><div class="muted">${avail} disponíveis · precisa ${fmt(wa[w].tot,0)}</div><div class="mini-bar"><i style="flex:${offM};background:var(--mot)"></i><i style="flex:${offO};background:var(--ope)"></i><i style="flex:${Math.max(0,avail)};background:transparent"></i></div></div>`; }).join("");
+  document.getElementById("suggLegend").innerHTML=`<span><i class="sw" style="background:var(--ok-soft);box-shadow:inset 0 0 0 1px var(--ok)"></i>Folga sugerida</span><span><i class="sw" style="background:var(--atencao-soft);box-shadow:inset 0 0 0 1px var(--atencao)"></i>Dia já no limite de folgas</span>`;
+  // tabela
+  const list=mem.filter(qOk).sort((a,b)=>{ const sa=pg.sugg[a.name]?.days||[], sb=pg.sugg[b.name]?.days||[];
+    if(!sa.length!==!sb.length) return sa.length?-1:1;
+    return a.role.localeCompare(b.role)||(WEEK_ORDER.indexOf(sa[0])-WEEK_ORDER.indexOf(sb[0]))||(WEEK_ORDER.indexOf(sa[1])-WEEK_ORDER.indexOf(sb[1]))||a.name.localeCompare(b.name); });
+  document.getElementById("tblSugg").innerHTML=`<thead><tr><th>Colaborador</th><th>Função</th><th>Folgas sugeridas</th><th>Por quê</th><th>Hoje folga mais</th><th class="r">Dias trabalhados</th></tr></thead><tbody>`+
+    (list.length?list.map(p=>{ const s=pg.sugg[p.name]||{days:[],over:[]};
+      const chips=s.days.length?s.days.map(w=>`<span class="daychip${s.over.includes(w)?" over":""}" title="${DOWL[w]}${s.over.includes(w)?" · dia já no limite de folgas":""}">${DOW[w]}</span>`).join(""):`<span class="daychip none">Sem sugestão</span>`;
+      return `<tr><td><div class="person"><span class="av ${p.role}">${initials(title(p.name))}</span>${esc(title(p.name))}</div></td><td>${p.role==="M"?"Motorista":"Operador"}</td><td style="white-space:nowrap">${chips}</td><td class="muted">${esc(s.reason||"")}${s.over.length?` · <span style="color:var(--atencao)">não há sobra suficiente nesse dia</span>`:""}</td><td>${s.habit!=null?DOWL[s.habit]:"–"}</td><td class="r">${p.worked}</td></tr>`; }).join("")
+     :`<tr><td colspan="6" class="muted" style="padding:16px">Nenhum colaborador encontrado com esses filtros.</td></tr>`)+"</tbody>";
+  const overN=act.filter(p=>(pg.sugg[p.name]?.over||[]).length).length;
+  document.getElementById("suggSub").innerHTML=`Dois dias de folga por semana para cada pessoa. A sugestão respeita quantas folgas cada dia comporta por função, dá preferência aos dias em que a pessoa já costuma folgar e a folgas seguidas.`+
+    (state.team==="P"?` No fim de semana, considera o plantão na UNIFICADA.`:"")+(overN?` <b style="color:var(--atencao)">${overN} ${plural(overN,"pessoa ficou","pessoas ficaram")} com folga em dia já no limite</b>, porque a equipe não tem gente suficiente para cobrir toda a semana.`:"");
+}
+
+/* =================== EQUIPE =================== */
+function tagFor(p){
+  if(p.kind==="visitor") return `<span class="tag ${state.team==="U"?"t-pref":"t-uni"}"><i></i>${p.plant?p.plant+" "+plural(p.plant,"plantão","plantões"):"Dias úteis"}</span>`;
+  if(p.worked>LIMITE_DIAS) return `<span class="tag t-bad"><i></i>${p.worked-LIMITE_DIAS} ${plural(p.worked-LIMITE_DIAS,"dia","dias")} acima</span>`;
+  if(p.streak>LIMITE_SEQ) return `<span class="tag t-warn"><i></i>${p.streak} dias seguidos</span>`;
+  if(p.afa>0&&p.worked===0) return `<span class="tag t-fer"><i></i>Afastado</span>`;
+  if(p.fer>0) return `<span class="tag t-fer"><i></i>Férias no período</span>`;
+  if(p.aus>0) return `<span class="tag t-bad"><i></i>Teve ausência</span>`;
+  return `<span class="tag t-ok"><i></i>Dentro do 5x2</span>`;
+}
+function renderTeam(){
+  const pg=PG(), t=T();
+  const tabs=[["M","Motoristas","var(--mot)",p=>p.kind==="member"&&p.role==="M"],["O","Operadores","var(--ope)",p=>p.kind==="member"&&p.role==="O"],["V",t.visLabel,t.visColor,p=>p.kind==="visitor"]];
+  if(state.role!=="all"&&state.tab!=="V") state.tab=state.role;
+  const tb=document.getElementById("tabs");
+  tb.innerHTML=tabs.map(([k,l,c,f])=>`<button role="tab" aria-selected="${state.tab===k}" data-t="${k}" ${(state.role!=="all"&&k!=="V"&&k!==state.role)?"disabled style='opacity:.4'":""}><span class="dot" style="background:${c}"></span>${l} <span class="cnt">${pg.people.filter(p=>f(p)&&(k==="V"?roleOk(p):p.worked>0)).length}</span></button>`).join("");
+  tb.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{ if(b.disabled) return; state.tab=b.dataset.t; renderTeam(); }));
+  const filt=tabs.find(x=>x[0]===state.tab)[3], sort=state.sort, isV=state.tab==="V";
+  const list=pg.people.filter(p=>filt(p)&&qOk(p)&&(!isV||roleOk(p))).sort((a,b)=>{ const va=a[sort.k],vb=b[sort.k]; return (typeof va==="string"?va.localeCompare(vb):((va||0)-(vb||0)))*sort.dir||a.name.localeCompare(b.name); });
+  const color=state.tab==="M"?"var(--mot)":state.tab==="O"?"var(--ope)":t.visColor;
+  const cols=isV?[["name","Colaborador",""],["worked","Dias aqui","r"],["plant","Plantões","r"],[null,"Situação",""]]
+               :[["name","Colaborador",""],["worked","Dias trabalhados","r"],["emp",state.team==="P"?"Na UNIFICADA":"Na prefeitura","r"],["plant","Plantões","r"],["streak","Maior seq.","r"],["comp","Compens.","r"],[null,"Situação",""]];
+  const arr=k=>sort.k===k?(sort.dir>0?" ↑":" ↓"):"";
+  const tbl=document.getElementById("tblTeam");
+  tbl.innerHTML=`<thead><tr>${cols.map(([k,l,c])=>`<th class="${c}"${k?` data-k="${k}" tabindex="0"`:""}>${l}${k?arr(k):""}</th>`).join("")}</tr></thead><tbody>`+
+    (list.length?list.map(p=>{ const av=isV?t.visAv:p.role;
+      const bar=isV?`<span class="prog"><b>${p.worked}</b><span class="b"><i style="width:${p.worked/N*100}%;background:${color}"></i></span></span>`
+        :`<span class="prog"><b>${p.worked}</b><span class="b"><i style="width:${p.own/N*100}%;background:${color}"></i><i style="width:${p.emp/N*100}%;background:${state.team==="P"?"var(--pref)":"var(--uni)"}"></i><em style="left:${LIMITE_DIAS/N*100}%"></em></span></span>`;
+      return `<tr><td><div class="person"><span class="av ${av}">${initials(title(p.name))}</span>${esc(title(p.name))}</div></td><td class="r">${bar}</td>`+
+        (isV?`<td class="r">${p.plant||"–"}</td>`:`<td class="r">${p.emp||"–"}</td><td class="r">${p.plant||"–"}</td><td class="r">${p.streak}</td><td class="r">${p.comp||"–"}</td>`)+`<td>${tagFor(p)}</td></tr>`; }).join("")
+      :`<tr><td colspan="${cols.length}" class="muted" style="padding:18px">Nenhum colaborador encontrado com esses filtros.</td></tr>`)+"</tbody>";
+  tbl.querySelectorAll("th[data-k]").forEach(th=>{ const go=()=>{ const k=th.dataset.k; if(sort.k===k) sort.dir*=-1; else {sort.k=k; sort.dir=k==="name"?1:-1;} renderTeam(); };
+    th.addEventListener("click",go); th.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault();go();} }); });
+  document.getElementById("teamSub").textContent=state.team==="U"
+    ?"Equipe própria da UNIFICADA, separada em motoristas e operadores. A terceira aba mostra quem veio da prefeitura. Dias trabalhados somam os dias na própria agenda e os dias cedidos à prefeitura."
+    :"Equipe própria da prefeitura. A barra mostra os dias na prefeitura (cor da função) e os dias emprestados à UNIFICADA (roxo). A terceira aba mostra quem veio da UNIFICADA.";
+}
+
+/* =================== QUADRO =================== */
+const ST_LABEL=()=>({T:"Trabalhou na própria equipe",S:"Sobreaviso",E:T().outLabel.replace("Cedidos","Cedido").replace("Emprestados","Emprestado"),V:state.team==="U"?"Veio emprestado da prefeitura":"Veio da UNIFICADA",C:"Compensação (folga)",F:"Férias",X:"Atestado / afastado",A:"Ausente","":"Sem registro"});
+function renderBoard(){
+  const pg=PG(), t=T();
+  let h=`<thead><tr><th class="who">Colaborador</th>${days.map((d,i)=>`<th class="${isWE(d)?"we":""}" title="${DOWL[d.dow]}, ${d.label}${d.fer?" · "+d.fer:""}">${d.dd}<small>${DOW[d.dow]}${d.fer?"*":""}</small></th>`).join("")}<th style="text-align:right;padding-right:14px">Dias</th></tr></thead><tbody>`;
+  const groups=[["M","Motoristas da equipe",p=>p.kind==="member"&&p.role==="M","var(--mot)"],["O","Operadores da equipe",p=>p.kind==="member"&&p.role==="O","var(--ope)"],["V",t.visLabel,p=>p.kind==="visitor"&&roleOk(p),t.visColor]];
+  groups.forEach(([k,l,f,c])=>{
+    if(k!=="V"&&state.role!=="all"&&state.role!==k) return;
+    const list=pg.people.filter(p=>f(p)&&qOk(p)).sort((a,b)=>b.worked-a.worked||a.name.localeCompare(b.name)); if(!list.length) return;
+    h+=`<tr class="grp"><td colspan="${N+2}"><span class="dot" style="background:${c};margin-right:8px"></span>${l} · ${list.length}</td></tr>`;
+    list.forEach(p=>{ const av=p.kind==="visitor"?t.visAv:p.role;
+      h+=`<tr class="row-${p.role}"><td class="who"><div class="person"><span class="av ${av}">${initials(title(p.name))}</span>${esc(title(p.name))}</div></td>`+
+      p.st.map((s,i)=>{ const d=days[i]; let cls="e", txt="";
+        if(s==="E"){ cls=t.outCls; txt=t.outLetter; } else if(s==="V"){ cls=t.visCls; } else if(s){ cls=s; txt=s==="T"?"":s; }
+        const tdc=(!pg.agendaDay[i]?" na":isWE(d)?" we":"");
+        return `<td class="c${tdc}" data-n="${esc(p.name)}" data-i="${i}"><i class="cell ${cls}">${txt}</i></td>`; }).join("")+
+      `<td class="tot${p.kind==="member"&&p.worked>LIMITE_DIAS?" hot":""}">${p.worked}</td></tr>`; });
+  });
+  document.getElementById("boardTable").innerHTML=h+"</tbody>";
+  document.getElementById("legBoard").innerHTML=`<span><i class="sw" style="background:var(--mot)"></i>Motorista</span><span><i class="sw" style="background:var(--ope)"></i>Operador</span>`+
+    (state.team==="P"?`<span><i class="sw" style="background:var(--pref)"></i>U emprestado à UNIFICADA</span><span><i class="sw" style="background:var(--uni)"></i>Veio da UNIFICADA</span>`:`<span><i class="sw" style="background:var(--pref)"></i>Veio da prefeitura</span><span><i class="sw" style="background:var(--uni)"></i>P cedido à prefeitura</span>`)+
+    `<span><i class="sw" style="background:var(--sob)"></i>S sobreaviso</span><span><i class="sw" style="background:var(--folga)"></i>C compensação</span><span><i class="sw" style="background:var(--ferias)"></i>F férias</span><span><i class="sw" style="background:var(--afast)"></i>X atestado/afastado</span><span><i class="sw" style="background:var(--alerta)"></i>A ausente</span>`;
+  document.getElementById("boardSub").textContent=state.team==="U"?"Uma linha por pessoa e uma coluna por dia. Funcionários da prefeitura aparecem no grupo próprio, em roxo, nos dias em que vieram.":"Uma linha por pessoa e uma coluna por dia. Colunas cinza são dias sem agenda da prefeitura. O roxo com U mostra quando a pessoa estava na UNIFICADA.";
+}
+document.getElementById("boardTable").addEventListener("mousemove",ev=>{ const td=ev.target.closest("td.c"); if(!td){hideTip();return;}
+  const p=PG().people.find(x=>x.name===td.dataset.n), i=+td.dataset.i, d=days[i];
+  showTip(`<div class="tt">${esc(title(p.name))}</div>${trow(DOWL[d.dow]+", "+d.label,"")}${trow("Situação",ST_LABEL()[p.st[i]])}${d.fer?trow("Feriado",d.fer):""}${isWE(d)&&(p.st[i]==="E"||p.st[i]==="V")?`<div class="muted">Plantão</div>`:""}`,ev); });
+document.getElementById("boardTable").addEventListener("mouseleave",hideTip);
+
+/* =================== ALERTAS E DUPLAS =================== */
+function renderAlerts(){
+  const list=[]; members().filter(p=>roleOk(p)&&qOk(p)).forEach(p=>{
+    const empTxt=p.emp?`, sendo ${p.emp} ${state.team==="P"?"na UNIFICADA":"na prefeitura"}${p.plant?` (${p.plant} ${plural(p.plant,"plantão","plantões")})`:""}`:"";
+    if(p.worked>LIMITE_DIAS) list.push({lvl:2,p,txt:`${p.worked} de ${N} dias trabalhados${empTxt}`,tag:`<span class="tag t-bad"><i></i>+${p.worked-LIMITE_DIAS} dias</span>`});
+    else if(p.streak>LIMITE_SEQ) list.push({lvl:1,p,txt:`${p.streak} dias seguidos sem folga${empTxt}`,tag:`<span class="tag t-warn"><i></i>Sequência longa</span>`}); });
+  list.sort((a,b)=>b.lvl-a.lvl||b.p.worked-a.p.worked||b.p.streak-a.p.streak);
+  const crit=list.filter(a=>a.lvl===2).length;
+  document.getElementById("alertSum").innerHTML=list.length?`<span class="tag t-bad"><i></i>${crit} acima do limite</span> <span class="tag t-warn"><i></i>${list.length-crit} sequência longa</span>`:"";
+  document.getElementById("alerts").innerHTML=list.length?list.map(a=>`<li><span class="av ${a.p.role}">${initials(title(a.p.name))}</span><div class="info"><b>${esc(title(a.p.name))}</b><span>${a.p.role==="M"?"Motorista":"Operador"} · ${a.txt}</span></div>${a.tag}</li>`).join(""):`<li><div class="info"><b>Ninguém passou do limite</b><span>Com os filtros atuais, todos estão dentro do 5x2.</span></div><span class="tag t-ok"><i></i>Tudo certo</span></li>`;
+}
+function renderPairs(){
+  const list=PG().pairs.filter(p=>!state.q||norm(p.m).includes(state.q)||norm(p.o).includes(state.q)).slice(0,12), max=Math.max(1,...list.map(p=>p.v));
+  document.getElementById("pairs").innerHTML=list.length?list.map(p=>`<div class="pair"><div class="nm">${esc(title(p.m))}<span>+</span>${esc(title(p.o))}</div><div class="bar"><i style="width:${p.v/max*100}%"></i></div><div class="v">${p.v}</div></div>`).join("")+`<p class="muted" style="margin:10px 0 0">Dias em que saíram juntos.</p>`:`<p class="muted">Nenhuma dupla encontrada.</p>`;
+}
+
+/* =================== GERAL =================== */
+function renderAll(){
+  const t=T(); document.getElementById("title").textContent=`Escala da ${t.name}`;
+  const nAg=PG().agendaDay.filter(Boolean).length;
+  document.getElementById("periodo").textContent=`Período de ${days[0].label} a ${days[N-1].label} de 2026 · ${nAg} dias de agenda · ${members().length} pessoas na equipe`;
+  const a=renderKpis(); drawDaily(a); renderLoans(); drawWeek(); renderPlan(); renderSugg(); renderTeam(); renderBoard(); renderAlerts(); renderPairs();
+}
+function bindSeg(id,key){ document.querySelectorAll(`#${id} button`).forEach(b=>b.addEventListener("click",()=>{ document.querySelectorAll(`#${id} button`).forEach(x=>x.setAttribute("aria-pressed","false")); b.setAttribute("aria-pressed","true"); state[key]=b.dataset.v; renderAll(); })); }
+bindSeg("fRole","role"); bindSeg("fBase","base");
+document.querySelectorAll("#teamSwitch button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("#teamSwitch button").forEach(x=>x.setAttribute("aria-pressed","false")); b.setAttribute("aria-pressed","true");
+  state.team=b.dataset.team; state.tab=state.role!=="all"?state.role:"M"; renderAll(); window.scrollTo({top:0});
+  const m=document.getElementById("main"); m.classList.remove("page-anim"); void m.offsetWidth; m.classList.add("page-anim"); }));
+document.getElementById("fSearch").addEventListener("input",e=>{ state.q=norm(e.target.value.trim()); renderAll(); });
+const themeBtn=document.getElementById("btnTheme");
+function setTheme(t){ document.documentElement.dataset.theme=t; themeBtn.querySelector("span").textContent=t==="dark"?"Tema claro":"Tema escuro"; }
+themeBtn.addEventListener("click",()=>{ setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"); renderAll(); });
+setTheme("light");
+document.getElementById("btnCsv").addEventListener("click",()=>{
+  const lab={T:"Trabalhou",S:"Sobreaviso",E:state.team==="U"?"Na prefeitura":"Na UNIFICADA",V:"Veio emprestado",C:"Compensação",F:"Férias",X:"Atestado/afastado",A:"Ausente","":"-"};
+  const head=["Colaborador","Equipe de origem","Função","Folga sugerida 1","Folga sugerida 2","Dias trabalhados","Dias emprestados","Plantões","Maior sequência","Compensações",...days.map(d=>d.label)];
+  const sg=n=>(PG().sugg[n]?.days||[]).map(w=>DOWL[w]);
+  const rows=PG().people.slice().sort((a,b)=>a.kind.localeCompare(b.kind)||a.role.localeCompare(b.role)||b.worked-a.worked).map(p=>[title(p.name),home(p.name)==="P"?"Prefeitura":"UNIFICADA",p.role==="M"?"Motorista":"Operador",sg(p.name)[0]||"-",sg(p.name)[1]||"-",p.worked,p.emp,p.plant,p.streak,p.comp,...p.st.map(s=>lab[s])]);
+  const csv="﻿"+[head,...rows].map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(";")).join("\r\n");
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})); a.download=`escala_${state.team==="U"?"unificada":"prefeitura"}.csv`; a.click();
+});
+const links=[...document.querySelectorAll(".nav a")];
+const io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting) links.forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+e.target.id)); }),{rootMargin:"-30% 0px -60% 0px"});
+document.querySelectorAll("main section[id]").forEach(s=>io.observe(s));
+document.getElementById("sideFoot").innerHTML=`Fontes: agendas diárias em PDF<br>UNIFICADA e Prefeitura até ${days[N-1].label}/2026`;
+let rt; addEventListener("resize",()=>{ clearTimeout(rt); rt=setTimeout(renderAll,120); });
+if(/prefeitura/i.test(location.hash)){ state.team="P"; document.querySelectorAll("#teamSwitch button").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.team==="P"))); }
+renderAll();
+window.__BI={PAGES,status,loanPU,loanUP};
+})();
+</script>
+</body>
+</html>
