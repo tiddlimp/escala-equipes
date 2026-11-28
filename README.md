@@ -1,11 +1,11 @@
-# Escala das equipes · UNIFICADA e Prefeitura
+# Escala das equipes · UNIFICADA, Prefeitura e Manutenção / Serralheria
 
 Painel de escala do Grupo DD Limp (equipes UNIFICADA, Prefeitura e Manutenção / Serralheria) feito a partir das agendas diárias de 29/10 a 27/11/2026.
 
 ## O que mostra
 
 - Média de pessoas trabalhando por dia, separada em motoristas e operadores
-- Empréstimos entre as equipes e plantões (sábado, domingo e feriado)
+- Empréstimos entre as equipes e plantões (domingo e feriado), com os sábados à parte
 - Média por dia da semana e efetivo necessário no 5x2
 - Folga sugerida (2 dias por semana) para cada funcionário
 - Quadro de presença por pessoa e por dia, alertas de excesso de dias e duplas mais frequentes
