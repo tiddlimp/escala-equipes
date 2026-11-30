@@ -180,7 +180,7 @@ table{border-collapse:collapse;width:100%}
 .cell.e{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
 .cell.T{background:var(--mot)} .row-O .cell.T{background:var(--ope)}
 .cell.S{background:var(--sob);color:var(--ink)} .cell.C{background:var(--folga)} .cell.F{background:var(--ferias)} .cell.X{background:var(--afast)} .cell.A{background:var(--alerta)}
-.cell.toU,.cell.fromU{background:var(--uni)} .cell.toP,.cell.fromP{background:var(--pref)} .cell.toS,.cell.fromS{background:var(--serr)} .cell.N{background:var(--ferias-soft);color:var(--ink-2)}
+.cell.toU,.cell.fromU{background:var(--uni)} .cell.toP,.cell.fromP{background:var(--pref)} .cell.toS,.cell.fromS{background:var(--serr)} .cell.N{background:var(--ferias-soft);color:var(--ink-2)} .cell.NC{background:repeating-linear-gradient(45deg,var(--line-2) 0 3px,transparent 3px 6px);box-shadow:inset 0 0 0 1px var(--line)}
 .board td.tot{font-weight:600;text-align:right;padding:0 14px;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--line-2);white-space:nowrap}
 .board td.tot.hot{color:var(--alerta)}
 
@@ -378,7 +378,7 @@ details.method li b{color:var(--ink);font-weight:600}
     <details class="method panel">
       <summary>Como os números foram calculados</summary>
       <ul>
-        <li><b>Limpeza.</b> Kelli, Matheus e Paula formam a equipe de limpeza. Eles aparecem na agenda da UNIFICADA, mas só entram nos números da aba Limpeza.</li>
+        <li><b>Limpeza.</b> Kelli, Matheus e Paula formam a equipe de limpeza. Eles aparecem na agenda da UNIFICADA, mas só entram nos números da aba Limpeza. A Paula foi contratada em 04/11: os dias anteriores não contam como folga nem falta, e as médias da equipe usam só os dias a partir dessa data.</li>
         <li><b>Período.</b> 25/10 a 24/11/2026, o mês de fechamento da empresa (31 dias).</li>
         <li><b>Ivanildo.</b> Estava de férias no período atual, então os dias trabalhados, a sequência, as compensações, o alerta e a folga sugerida dele usam as agendas de 25/09 a 24/10/2026. Nas médias por dia continua valendo o que está na agenda do período atual.</li>
         <li><b>Fontes.</b> 31 agendas da UNIFICADA, 20 da Prefeitura (segunda a sexta, sem feriados) e 24 da Manutenção / Serralheria (segunda a sábado, sem feriados).</li>
@@ -408,6 +408,8 @@ const DESLIGADOS = ["DANIELE"];
 const METRICAS_OUTRO_PERIODO = {
   IVANILDO: { periodo:"25/09 a 24/10/2026", feriados:["2026-10-12"], dias:{"2026-09-25":"C","2026-09-26":"T","2026-09-27":"T","2026-09-28":"T","2026-09-29":"T","2026-09-30":"T","2026-10-01":"T","2026-10-02":"T","2026-10-03":"T","2026-10-04":"","2026-10-05":"T","2026-10-06":"C","2026-10-07":"T","2026-10-08":"T","2026-10-09":"T","2026-10-10":"T","2026-10-11":"T","2026-10-12":"","2026-10-13":"T","2026-10-14":"T","2026-10-15":"T","2026-10-16":"T","2026-10-17":"T","2026-10-18":"","2026-10-19":"T","2026-10-20":"T","2026-10-21":"T","2026-10-22":"T","2026-10-23":"T","2026-10-24":"T"} }
 };
+// Data de admissão: antes dela a pessoa ainda não era contratada (não conta como folga, falta nem nas médias da equipe).
+const DATA_ADMISSAO = { PAULA:"2026-11-04" };
 const AGENDA = [
 {d:"2026-10-25",
  t:[["TIAGO","JUAN"],["MILLON","MANOEL"],["WALTER",""],["RONAN",""],["NILSON",""],["JONH",""],["LUCAS",""],["LUCAS DA SILVA",""],["BEZERRA",""],["DEBERSON",""],["IVANILDO",""],["","DANIELE"],["APARECIDO",""],["MARCIO",""],["JERONIMO","DIEGO"]],
@@ -675,6 +677,9 @@ const memberRole=n=>home(n)==="S"?(SETOR_SERRALHERIA[n]||"M"):home(n)==="L"?"O":
 // T trabalhou na própria equipe · S sobreaviso · E emprestado a outra equipe (dest guarda qual) · C compensação · F férias
 // X atestado/afastado · A ausente · N na agenda sem horário · "" sem registro
 const ABS_PRI={A:5,X:4,F:3,C:2,N:1};
+const ADM=typeof DATA_ADMISSAO!=="undefined"?DATA_ADMISSAO:{};
+// início da base de cada equipe: a partir da última admissão (equipe completa)
+const startIdx={}; TEAMS.forEach(t=>{ const ds=Object.entries(ADM).filter(([n])=>home(n)===t).map(([,d])=>d).sort(); const mx=ds[ds.length-1]; startIdx[t]=mx?Math.max(0,days.findIndex(d=>d.key>=mx)):0; });
 const status={}, dest={}; allNames.forEach(n=>{ status[n]=Array(N).fill(""); dest[n]=Array(N).fill(null); });
 days.forEach((d,i)=>{
   const uT=setOf(d.U.t), uS=setOf(d.U.s);
@@ -687,7 +692,8 @@ days.forEach((d,i)=>{
   allNames.forEach(n=>{ const h=home(n); const o=TEAMS.find(t=>t!==h&&at[t].has(n));
     if(o){ status[n][i]="E"; dest[n][i]=o; }
     else if(at[h].has(n)) status[n][i]=(h==="U"&&!uT.has(n))?"S":"T";
-    else status[n][i]=abs[n]||""; });
+    else status[n][i]=abs[n]||"";
+    if(ADM[n]&&days[i].key<ADM[n]&&!status[n][i]) status[n][i]="NC"; });
 });
 const loanTo=(src,dst)=>days.map((d,i)=>[...allNames].filter(n=>home(n)===src&&status[n][i]==="E"&&dest[n][i]===dst).length);
 const LOAN={PU:loanTo("P","U"),SU:loanTo("S","U"),UP:loanTo("U","P")};
@@ -711,7 +717,7 @@ function buildPage(team){
       let best=0,cur=0; st.forEach(s=>{ if(s==="T"||s==="S"||s==="E"){cur++;best=Math.max(best,cur);} else cur=0; });
       const c=k=>st.filter(s=>s===k).length;
       const plant=st.filter((s,i)=>s==="E"&&isPlantao(days[i])).length, sat=st.filter((s,i)=>s==="E"&&isSat(days[i])).length;
-      people.push({name:n,kind:"member",src:team,role:memberRole(n),st,dest:dest[n],own:c("T")+c("S"),emp:c("E"),worked:c("T")+c("S")+c("E"),comp:c("C"),fer:c("F"),afa:c("X"),aus:c("A"),nsh:c("N"),streak:best,plant,sat});
+      people.push({name:n,kind:"member",src:team,role:memberRole(n),st,dest:dest[n],own:c("T")+c("S"),emp:c("E"),worked:c("T")+c("S")+c("E"),comp:c("C"),fer:c("F"),afa:c("X"),aus:c("A"),nsh:c("N"),nc:c("NC"),lim:Math.round((N-c("NC"))*5/7),streak:best,plant,sat});
     } else if(st.some((s,i)=>s==="E"&&dest[n][i]===team)){
       const pst=st.map((s,i)=>s==="E"&&dest[n][i]===team?"V":"");
       const plant=pst.filter((s,i)=>s==="V"&&isPlantao(days[i])).length, sat=pst.filter((s,i)=>s==="V"&&isSat(days[i])).length, v=pst.filter(s=>s==="V").length;
@@ -744,7 +750,7 @@ function buildSuggestions(pg){
   ["M","O"].forEach(role=>{
     const mem=pg.people.filter(p=>p.kind==="member"&&p.role===role&&p.worked>0);
     const H=mem.length; if(!H) return;
-    const dem={}; WEEK_ORDER.forEach(w=>{ const idx=days.map((d,i)=>i).filter(i=>days[i].dow===w&&!days[i].fer);
+    const dem={}; WEEK_ORDER.forEach(w=>{ const idx=days.map((d,i)=>i).filter(i=>days[i].dow===w&&!days[i].fer&&i>=startIdx[pg.team]);
       const f=i=>pg.cnt[role][i]+pg.cnt["V"+role][i]+(pg.team!=="U"?pg.cnt["OUT"+role][i]:0);
       dem[w]=idx.length?idx.reduce((s,i)=>s+f(i),0)/idx.length:0; });
     const rows=WEEK_ORDER.map(w=>({w,slack:Math.max(0,H-Math.ceil(dem[w]))})), tot=2*H, sl=rows.reduce((s,r)=>s+r.slack,0);
@@ -754,7 +760,7 @@ function buildSuggestions(pg){
     const offs={}; WEEK_ORDER.forEach(w=>offs[w]=0);
     const short=w=>{ const need=Math.ceil(dem[w]); return need?Math.max(0,need-(H-offs[w]-1))/need:0; };
     // afinidade: com que frequência a pessoa NÃO trabalhou naquele dia da semana (compensação pesa mais)
-    const aff=p=>{ const a={}, DD=p.alt?p.alt.days:days, SS=p.alt?p.alt.st:p.st; WEEK_ORDER.forEach(w=>{ let n=0,s=0; DD.forEach((d,i)=>{ if(d.dow!==w||d.fer) return; const st=SS[i]; if(st==="F"||st==="X") return; n++; if(st==="C") s+=1.5; else if(st===""||st==="A"||st==="N") s+=1; }); a[w]=n?Math.min(1,s/n):0; }); return a; };
+    const aff=p=>{ const a={}, DD=p.alt?p.alt.days:days, SS=p.alt?p.alt.st:p.st; WEEK_ORDER.forEach(w=>{ let n=0,s=0; DD.forEach((d,i)=>{ if(d.dow!==w||d.fer) return; const st=SS[i]; if(st==="F"||st==="X"||st==="NC") return; n++; if(st==="C") s+=1.5; else if(st===""||st==="A"||st==="N") s+=1; }); a[w]=n?Math.min(1,s/n):0; }); return a; };
     const order=mem.map(p=>({p,a:aff(p)})).sort((x,y)=>y.p.worked-x.p.worked||x.p.name.localeCompare(y.p.name));
     const pairs=[]; for(let i=0;i<7;i++) for(let j=i+1;j<7;j++) pairs.push([WEEK_ORDER[i],WEEK_ORDER[j]]);
     order.forEach(({p,a})=>{
@@ -802,10 +808,10 @@ const own=i=>(showM()?PG().cnt.M[i]:0)+(showO()?PG().cnt.O[i]:0);
 const outF=i=>state.team!=="U"?(showM()?PG().cnt.OUTM[i]:0)+(showO()?PG().cnt.OUTO[i]:0):0;
 const val=i=>own(i)+vis(i);
 const inBase=d=>state.base==="all"||(state.base==="uteis"&&d.dow>=1&&d.dow<=5&&!d.fer)||(state.base==="sab"&&d.dow===6&&!d.fer)||(state.base==="dom"&&(d.dow===0||!!d.fer));
-const baseIdx=()=>days.map((d,i)=>i).filter(i=>inBase(days[i])&&PG().agendaDay[i]);
+const baseIdx=()=>days.map((d,i)=>i).filter(i=>inBase(days[i])&&PG().agendaDay[i]&&i>=startIdx[state.team]);
 const members=()=>PG().people.filter(p=>p.kind==="member");
 const ativos=()=>members().filter(p=>roleOk(p)&&p.worked>0).length;
-function weekAvg(){ const o={}; WEEK_ORDER.forEach(w=>{ const idx=days.map((d,i)=>i).filter(i=>days[i].dow===w&&!days[i].fer);
+function weekAvg(){ const o={}; WEEK_ORDER.forEach(w=>{ const idx=days.map((d,i)=>i).filter(i=>days[i].dow===w&&!days[i].fer&&i>=startIdx[state.team]);
   const a=f=>idx.length?idx.reduce((s,i)=>s+f(i),0)/idx.length:0;
   const vs={}; PG().visSrcs.forEach(src=>vs[src]=a(i=>visBy(src,i)));
   o[w]={n:idx.length,own:a(own),vis:a(vis),vs,out:a(outF),M:a(i=>showM()?PG().cnt.M[i]:0),O:a(i=>showO()?PG().cnt.O[i]:0)}; o[w].tot=o[w].own+o[w].vis+o[w].out; }); return o; }
@@ -836,8 +842,9 @@ function renderKpis(){
   const idx=baseIdx(), pg=PG(), rl=RL();
   const avg=f=>idx.length?idx.reduce((s,i)=>s+f(i),0)/idx.length:0;
   const aM=avg(i=>showM()?pg.cnt.M[i]:0), aO=avg(i=>showO()?pg.cnt.O[i]:0), aV=avg(vis), aT=aM+aO+aV;
-  const H=ativos(), need=needed(), diff=H-need, acima=members().filter(p=>roleOk(p)&&p.worked>LIMITE_DIAS).length;
-  const baseTxt={all:state.team==="U"||state.team==="L"?`todos os ${N} dias`:"dias com agenda",uteis:"seg a sex, sem feriados",sab:"sábados",dom:"domingos e feriados"}[state.base];
+  const H=ativos(), need=needed(), diff=H-need, acima=members().filter(p=>roleOk(p)&&p.worked>(p.lim??LIMITE_DIAS)).length;
+  const st0=startIdx[state.team];
+  const baseTxt={all:st0?`a partir de ${days[st0].label}, com a equipe completa`:state.team==="U"||state.team==="L"?`todos os ${N} dias`:"dias com agenda",uteis:"seg a sex, sem feriados",sab:"sábados",dom:"domingos e feriados"}[state.base];
   const na=!idx.length, t=T();
   document.getElementById("kpis").innerHTML=`
    <div class="kpi hero ${{P:"p",S:"s",L:"l"}[state.team]||""}"><div class="kl">Pessoas na agenda por dia, em média</div><div class="kv num">${na?"–":fmt(aT)}</div><div class="kf">${na?"Esta equipe não tem agenda nesses dias":`Base: ${baseTxt} (${idx.length} dias)`}</div>${spark(days.map((d,i)=>pg.agendaDay[i]?val(i):0),300,36,HERO[state.team])}</div>
@@ -845,7 +852,7 @@ function renderKpis(){
    <div class="kpi"><div class="kl"><span class="dot" style="background:var(--ope)"></span>${rl.Ok}</div><div class="kv num">${showO()&&!na?fmt(aO):"–"}</div><div class="kf">por dia</div></div>
    <div class="kpi"><div class="kl"><span class="dot" style="background:${t.visColor}"></span>${t.visLabel}</div><div class="kv num">${na?"–":fmt(aV,aV&&aV<0.1?2:1)}</div><div class="kf">${!na&&aT?fmt(aV/aT*100,0)+"% de quem está na agenda":"por dia"}</div></div>
    <div class="kpi"><div class="kl">Equipe própria ativa / necessária</div><div class="kv num">${H}<small>/ ${need}</small></div><div class="kf"><span class="pill ${diff>=0?"ok":"bad"}">${diff>=0?"+"+diff+" de folga":"faltam "+(-diff)}</span></div></div>
-   <div class="kpi"><div class="kl">Acima de ${LIMITE_DIAS} dias no mês</div><div class="kv num">${acima}<small>/ ${H}</small></div><div class="kf"><span class="pill ${acima?"bad":"ok"}">${H?fmt(acima/H*100,0):0}% da equipe</span></div></div>`;
+   <div class="kpi"><div class="kl">Acima do limite do 5x2 (${LIMITE_DIAS} dias)</div><div class="kv num">${acima}<small>/ ${H}</small></div><div class="kf"><span class="pill ${acima?"bad":"ok"}">${H?fmt(acima/H*100,0):0}% da equipe</span></div></div>`;
   return aT;
 }
 
@@ -858,7 +865,7 @@ function drawDaily(avgT){
   grid(s,m,iw,y,max);
   days.forEach((d,i)=>{ const x=m.l+i*band+(band-bw)/2, cx=m.l+i*band+band/2;
     if(!pg.agendaDay[i]) s.push(`<text x="${cx}" y="${y(0)-6}" text-anchor="middle" font-size="9.5" fill="var(--ink-3)" transform="rotate(-90 ${cx} ${y(0)-6})" dy="3">sem agenda</text>`);
-    else s.push(`<g opacity="${inBase(d)?1:.28}">${stackN(x,bw,y,roleParts(i))}</g>`);
+    else s.push(`<g opacity="${inBase(d)&&i>=startIdx[state.team]?1:.28}">${stackN(x,bw,y,roleParts(i))}</g>`);
     if(band>=20||i%2===0) s.push(`<text x="${cx}" y="${H-m.b+17}" text-anchor="middle" font-size="11.5" fill="var(--ink-2)">${d.dd}</text><text x="${cx}" y="${H-m.b+31}" text-anchor="middle" font-size="10" fill="${isWE(d)?"var(--mot)":"var(--ink-3)"}">${DOW[d.dow]}${d.fer?"*":""}</text>`); });
   if(baseIdx().length){ const ya=y(avgT); s.push(`<line x1="${m.l}" x2="${m.l+iw}" y1="${ya}" y2="${ya}" stroke="var(--ink-2)" stroke-width="1.4" stroke-dasharray="4 4"/><rect x="${m.l+iw+6}" y="${ya-11}" width="52" height="22" rx="6" fill="var(--ink)"/><text x="${m.l+iw+32}" y="${ya+4}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--panel)">${fmt(avgT)}</text>`); }
   days.forEach((d,i)=>s.push(`<rect class="hit" data-i="${i}" x="${m.l+i*band}" y="${m.t}" width="${band}" height="${ih}" fill="transparent"/>`));
@@ -934,7 +941,7 @@ const TEAM_NOTE={
   P:{week:"Soma o trabalho na agenda da prefeitura e os empréstimos à UNIFICADA: sábados e plantões de domingo. A prefeitura não tem agenda própria aos sábados e domingos.",
      plan:" Sábados e domingos não têm agenda da prefeitura, mas parte da equipe trabalha na UNIFICADA aos sábados e nos plantões de domingo.",
      sugg:" No fim de semana, considera quem a UNIFICADA costuma pedir aos sábados e nos plantões de domingo."},
-  L:{week:"A equipe de limpeza aparece na agenda da UNIFICADA, todos os dias da semana. Feriados ficam fora desta média.",
+  L:{week:"Calculada a partir de 04/11, quando a Paula foi contratada e a equipe ficou com 3 pessoas. Durante a semana costumam vir os 3; no fim de semana alguém folga. Feriados ficam fora.",
      plan:" A equipe tem só 3 pessoas, então cada folga pesa bastante no dia.",
      sugg:""},
   S:{week:"A agenda da manutenção vai de segunda a sábado. O domingo só aparece quando alguém foi emprestado à UNIFICADA. Feriados ficam fora desta média.",
@@ -1001,12 +1008,12 @@ function renderSugg(){
 function hiresFor(team){
   const pg=PAGES[team], out={};
   ["M","O"].forEach(r=>{
-    const dem={}; WEEK_ORDER.forEach(w=>{ const idx=days.map((d,i)=>i).filter(i=>days[i].dow===w&&!days[i].fer&&pg.agendaDay[i]);
+    const dem={}; WEEK_ORDER.forEach(w=>{ const idx=days.map((d,i)=>i).filter(i=>days[i].dow===w&&!days[i].fer&&pg.agendaDay[i]&&i>=startIdx[team]);
       dem[w]=idx.length?idx.reduce((s,i)=>s+pg.cnt[r][i]+pg.cnt["V"+r][i],0)/idx.length:0; });
     const vals=WEEK_ORDER.map(w=>dem[w]), sum=vals.reduce((a,b)=>a+b,0), mx=Math.max(...vals);
     const need=Math.ceil(Math.max(mx,sum/5)-1e-9), needR=Math.ceil(need*12/11-1e-9);
     const staff=pg.people.filter(p=>p.kind==="member"&&p.role===r&&p.worked>0).length;
-    const borrowed=WEEK_ORDER.map(w=>{ const idx=days.map((d,i)=>i).filter(i=>days[i].dow===w&&!days[i].fer&&pg.agendaDay[i]); return idx.length?idx.reduce((s,i)=>s+pg.cnt["V"+r][i],0)/idx.length:0; });
+    const borrowed=WEEK_ORDER.map(w=>{ const idx=days.map((d,i)=>i).filter(i=>days[i].dow===w&&!days[i].fer&&pg.agendaDay[i]&&i>=startIdx[team]); return idx.length?idx.reduce((s,i)=>s+pg.cnt["V"+r][i],0)/idx.length:0; });
     out[r]={dem,need,needR,staff,hire:Math.max(0,need-staff),hireR:Math.max(0,needR-staff),sobra:Math.max(0,staff-need),bySum:sum/5>=mx,borrowedWeek:borrowed.reduce((a,b)=>a+b,0)};
   });
   return out;
@@ -1035,7 +1042,8 @@ function tagFor(p){
   if(p.alt) return `<span class="tag t-fer" title="Férias no período atual. Métricas calculadas com as agendas de ${p.alt.periodo}."><i></i>Métricas de ${p.alt.periodo.replace("/2026","")}</span>`+(p.worked>LIMITE_DIAS?` <span class="tag t-bad"><i></i>${p.worked-LIMITE_DIAS} dias acima</span>`:"");
   if(p.kind==="visitor"){ const parts=[]; if(p.plant) parts.push(p.plant+" "+plural(p.plant,"plantão","plantões")); if(p.sat) parts.push(p.sat+" "+plural(p.sat,"sábado","sábados"));
     return `<span class="tag t-${TCLS[p.src]}"><i></i>${parts.length?parts.join(" · "):"Dias úteis"}</span>`; }
-  if(p.worked>LIMITE_DIAS) return `<span class="tag t-bad"><i></i>${p.worked-LIMITE_DIAS} ${plural(p.worked-LIMITE_DIAS,"dia","dias")} acima</span>`;
+  const L_=p.lim??LIMITE_DIAS;
+  if(p.worked>L_) return `<span class="tag t-bad"><i></i>${p.worked-L_} ${plural(p.worked-L_,"dia","dias")} acima${p.nc?` (admitida em ${ADM[p.name].split("-").reverse().slice(0,2).join("/")})`:""}</span>`;
   if(p.streak>LIMITE_SEQ) return `<span class="tag t-warn"><i></i>${p.streak} dias seguidos</span>`;
   if(p.afa>0&&p.worked===0) return `<span class="tag t-fer"><i></i>Afastado</span>`;
   if(p.fer>0) return `<span class="tag t-fer"><i></i>Férias no período</span>`;
@@ -1079,7 +1087,7 @@ function renderTeam(){
 function stLabel(p,i){ const s=p.st[i];
   if(s==="E") return "Emprestado "+TO[p.dest[i]];
   if(s==="V") return "Veio emprestado "+FROM[p.src];
-  return {T:"Trabalhou na própria equipe",S:"Sobreaviso",C:"Compensação (folga)",F:"Férias",X:"Atestado / afastado",A:"Ausente",N:"Na agenda sem horário","":"Sem registro"}[s]; }
+  return {NC:"Ainda não contratado(a)",T:"Trabalhou na própria equipe",S:"Sobreaviso",C:"Compensação (folga)",F:"Férias",X:"Atestado / afastado",A:"Ausente",N:"Na agenda sem horário","":"Sem registro"}[s]; }
 function renderBoard(){
   const pg=PG(), t=T(), rl=RL();
   let h=`<thead><tr><th class="who">Colaborador</th>${days.map(d=>`<th class="${isWE(d)?"we":""}" title="${DOWL[d.dow]}, ${d.label}${d.fer?" · "+d.fer:""}">${d.dd}<small>${DOW[d.dow]}${d.fer?"*":""}</small></th>`).join("")}<th style="text-align:right;padding-right:14px">Dias</th></tr></thead><tbody>`;
@@ -1091,17 +1099,17 @@ function renderBoard(){
     list.forEach(p=>{ const av=p.kind==="visitor"?"v"+p.src:p.role;
       h+=`<tr class="row-${p.role}"><td class="who"><div class="person"><span class="av ${av}">${initials(title(p.name))}</span>${esc(title(p.name))}</div></td>`+
       p.st.map((s,i)=>{ const d=days[i]; let cls="e", txt="";
-        if(s==="E"){ cls="to"+p.dest[i]; txt=p.dest[i]; } else if(s==="V"){ cls="from"+p.src; } else if(s==="N"){ cls="N"; txt="–"; } else if(s){ cls=s; txt=s==="T"?"":s; }
+        if(s==="E"){ cls="to"+p.dest[i]; txt=p.dest[i]; } else if(s==="V"){ cls="from"+p.src; } else if(s==="N"){ cls="N"; txt="–"; } else if(s){ cls=s; txt=s==="T"||s==="NC"?"":s; }
         const tdc=(!pg.agendaDay[i]?" na":isWE(d)?" we":"");
         return `<td class="c${tdc}" data-n="${esc(p.name)}" data-i="${i}"><i class="cell ${cls}">${txt}</i></td>`; }).join("")+
-      `<td class="tot${p.kind==="member"&&p.worked>LIMITE_DIAS?" hot":""}">${p.worked}</td></tr>`; });
+      `<td class="tot${p.kind==="member"&&p.worked>(p.lim??LIMITE_DIAS)?" hot":""}">${p.worked}</td></tr>`; });
   });
   document.getElementById("boardTable").innerHTML=h+"</tbody>";
   document.getElementById("legBoard").innerHTML=`<span><i class="sw" style="background:var(--mot)"></i>${rl.M}</span><span><i class="sw" style="background:var(--ope)"></i>${rl.O}</span>`+
     pg.outDests.map(dd=>`<span><i class="sw" style="background:${TCOL[dd]}"></i>${dd} emprestado ${TO[dd]}</span>`).join("")+
     pg.visSrcs.map(src=>`<span><i class="sw" style="background:${TCOL[src]}"></i>Veio ${FROM[src]}</span>`).join("")+
     (state.team==="U"?`<span><i class="sw" style="background:var(--sob)"></i>S sobreaviso</span>`:"")+`<span><i class="sw" style="background:var(--folga)"></i>C compensação</span><span><i class="sw" style="background:var(--ferias)"></i>F férias</span><span><i class="sw" style="background:var(--afast)"></i>X atestado/afastado</span>`+
-    (state.team==="S"?`<span><i class="sw" style="background:var(--ferias-soft);box-shadow:inset 0 0 0 1px var(--line)"></i>– sem horário</span>`:`<span><i class="sw" style="background:var(--alerta)"></i>A ausente</span>`);
+    (Object.keys(ADM).some(n=>home(n)===state.team)?`<span><i class="sw" style="background:repeating-linear-gradient(45deg,var(--line) 0 3px,transparent 3px 6px)"></i>Ainda não contratado(a)</span>`:"")+(state.team==="S"?`<span><i class="sw" style="background:var(--ferias-soft);box-shadow:inset 0 0 0 1px var(--line)"></i>– sem horário</span>`:`<span><i class="sw" style="background:var(--alerta)"></i>A ausente</span>`);
   document.getElementById("boardSub").textContent={
     U:"Uma linha por pessoa e uma coluna por dia. Quem veio de outra equipe aparece no grupo próprio, com a cor da equipe de origem.",
     P:"Uma linha por pessoa e uma coluna por dia. Colunas cinza são dias sem agenda da prefeitura. A letra U mostra quando a pessoa estava na UNIFICADA.",
@@ -1118,7 +1126,7 @@ function renderAlerts(){
   const rl=RL(), list=[]; members().filter(p=>roleOk(p)&&qOk(p)).forEach(p=>{
     const dd=[...new Set(p.dest.filter(Boolean))];
     const empTxt=p.emp?`, sendo ${p.emp} ${dd.length===1?AT[dd[0]]:"em outras equipes"}${p.plant?` (${p.plant} ${plural(p.plant,"plantão","plantões")})`:""}`:"";
-    if(p.worked>LIMITE_DIAS) list.push({lvl:2,p,txt:p.alt?`${p.worked} de ${p.alt.st.length} dias trabalhados em ${p.alt.periodo} (férias no período atual)`:`${p.worked} de ${N} dias trabalhados${empTxt}`,tag:`<span class="tag t-bad"><i></i>+${p.worked-LIMITE_DIAS} dias</span>`});
+    if(p.worked>(p.lim??LIMITE_DIAS)) list.push({lvl:2,p,txt:p.nc?`${p.worked} de ${N-p.nc} dias desde a admissão em ${days[p.nc].label} (limite ${p.lim})`:p.alt?`${p.worked} de ${p.alt.st.length} dias trabalhados em ${p.alt.periodo} (férias no período atual)`:`${p.worked} de ${N} dias trabalhados${empTxt}`,tag:`<span class="tag t-bad"><i></i>+${p.worked-(p.lim??LIMITE_DIAS)} dias</span>`});
     else if(p.streak>LIMITE_SEQ) list.push({lvl:1,p,txt:`${p.streak} dias seguidos sem folga${empTxt}`,tag:`<span class="tag t-warn"><i></i>Sequência longa</span>`}); });
   list.sort((a,b)=>b.lvl-a.lvl||b.p.worked-a.p.worked||b.p.streak-a.p.streak);
   const crit=list.filter(a=>a.lvl===2).length;
