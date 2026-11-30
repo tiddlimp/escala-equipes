@@ -208,6 +208,25 @@ table{border-collapse:collapse;width:100%}
 .daychip{display:inline-flex;align-items:center;justify-content:center;min-width:44px;padding:4px 8px;border-radius:8px;font-size:12.5px;font-weight:650;background:var(--ok-soft);color:var(--ok);margin-right:4px}
 .daychip.over{background:var(--atencao-soft);color:var(--atencao)}
 .daychip.none{background:var(--ferias-soft);color:var(--ink-3);font-weight:500}
+.hire-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media (max-width:1100px){.hire-grid{grid-template-columns:minmax(0,1fr)}}
+.hire{border:1px solid var(--line);border-radius:var(--r-lg);padding:18px 20px;background:var(--panel)}
+.hire h3{font-family:var(--font-d);font-size:16px;font-weight:600;margin:0 0 2px;display:flex;align-items:center;gap:8px}
+.hire .sub{color:var(--ink-2);font-size:12.5px;margin:0 0 14px}
+.hire-big{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hb{border-radius:12px;padding:14px 16px;background:var(--panel-2);border:1px solid var(--line-2)}
+.hb .l{font-size:13px;color:var(--ink-2);display:flex;align-items:center;gap:7px;font-weight:500}
+.hb .v{font-family:var(--font-d);font-size:44px;font-weight:700;line-height:1.05;margin:6px 0 2px;letter-spacing:-.02em}
+.hb .v small{font-size:15px;font-weight:600;color:var(--ink-2);margin-left:4px}
+.hb.need .v{color:var(--alerta)} .hb.ok .v{color:var(--ok)}
+.hb .f{font-size:12.5px;color:var(--ink-2)}
+.hire-eq{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--ink-2);margin-top:8px}
+.hire-eq b{color:var(--ink);font-weight:650}
+.hire-total{margin-top:14px;padding:12px 14px;border-radius:10px;font-size:14px;display:flex;gap:10px;align-items:center}
+.hire-total.need{background:var(--alerta-soft)} .hire-total.ok{background:var(--ok-soft)}
+.hire-total .n{font-family:var(--font-d);font-size:26px;font-weight:700}
+.hire table{margin-top:14px}
+.hire .tbl td,.hire .tbl th{padding:6px 8px;font-size:12.5px}
 details.method{margin-top:18px}
 details.method summary{cursor:pointer;font-family:var(--font-d);font-weight:600;font-size:15px;list-style:none;display:flex;align-items:center;gap:8px}
 details.method summary::-webkit-details-marker{display:none}
@@ -241,6 +260,7 @@ details.method li b{color:var(--ink);font-weight:600}
     <nav class="nav" aria-label="Seções">
       <a href="#visao" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Visão geral</a>
       <a href="#plantao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 17 17 7M9 7h8v8"/><path d="M4 20h16"/></svg>Plantão e empréstimos</a>
+      <a href="#contratar" id="navHire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.8-3.6 3.4-5.5 6.5-5.5 1.6 0 3 .5 4.1 1.4"/><path d="M18 14v6M15 17h6"/></svg>Contratações</a>
       <a href="#folgas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Folgas do 5x2</a>
       <a href="#equipe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.2c2.6.2 4.4 1.9 5 4.8"/></svg>Equipe</a>
       <a href="#quadro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>Quadro de presença</a>
@@ -316,6 +336,14 @@ details.method li b{color:var(--ink);font-weight:600}
         </div>
         <div class="week-strip" id="suggStrip"></div>
         <div class="tscroll" style="margin-top:14px"><table class="tbl" id="tblSugg"></table></div>
+      </div>
+    </section>
+
+    <section id="contratar" class="row">
+      <div class="panel">
+        <div class="ph"><div><h2>Contratações necessárias para cobrir as folgas do 5x2</h2><p>Quantos motoristas e operadores faltam para cada equipe dar 2 folgas por semana a todos e cobrir a própria agenda sem pedir gente emprestada.</p></div></div>
+        <div class="hire-grid" id="hireGrid"></div>
+        <p class="muted" style="margin:12px 0 0">Como é calculado: para cada função, a média de pessoas na agenda em cada dia da semana (feriados fora) dá a demanda. O efetivo necessário é o maior valor entre a soma da semana dividida por 5 (cada pessoa trabalha 5 dias) e o dia mais cheio. A contratar = necessário − equipe própria ativa. A reserva de férias soma 1 pessoa a cada 11 necessárias (1 mês de férias por ano).</p>
       </div>
     </section>
 
@@ -957,6 +985,39 @@ function renderSugg(){
     TEAM_NOTE[state.team].sugg+(overN?` <b style="color:var(--atencao)">${overN} ${plural(overN,"pessoa ficou","pessoas ficaram")} com folga em dia já no limite</b>, porque a equipe não tem gente suficiente para cobrir toda a semana.`:"");
 }
 
+/* =================== CONTRATAÇÕES =================== */
+function hiresFor(team){
+  const pg=PAGES[team], out={};
+  ["M","O"].forEach(r=>{
+    const dem={}; WEEK_ORDER.forEach(w=>{ const idx=days.map((d,i)=>i).filter(i=>days[i].dow===w&&!days[i].fer&&pg.agendaDay[i]);
+      dem[w]=idx.length?idx.reduce((s,i)=>s+pg.cnt[r][i]+pg.cnt["V"+r][i],0)/idx.length:0; });
+    const vals=WEEK_ORDER.map(w=>dem[w]), sum=vals.reduce((a,b)=>a+b,0), mx=Math.max(...vals);
+    const need=Math.ceil(Math.max(mx,sum/5)-1e-9), needR=Math.ceil(need*12/11-1e-9);
+    const staff=pg.people.filter(p=>p.kind==="member"&&p.role===r&&p.worked>0).length;
+    const borrowed=WEEK_ORDER.map(w=>{ const idx=days.map((d,i)=>i).filter(i=>days[i].dow===w&&!days[i].fer&&pg.agendaDay[i]); return idx.length?idx.reduce((s,i)=>s+pg.cnt["V"+r][i],0)/idx.length:0; });
+    out[r]={dem,need,needR,staff,hire:Math.max(0,need-staff),hireR:Math.max(0,needR-staff),sobra:Math.max(0,staff-need),bySum:sum/5>=mx,borrowedWeek:borrowed.reduce((a,b)=>a+b,0)};
+  });
+  return out;
+}
+function renderHires(){
+  const sec=document.getElementById("contratar"), nav=document.getElementById("navHire");
+  const show=state.team!=="S"; sec.style.display=show?"":"none"; nav.style.display=show?"":"none"; if(!show) return;
+  const card=team=>{ const H=hiresFor(team), lbl={M:"Motoristas",O:"Operadores"}, col={M:"var(--mot)",O:"var(--ope)"};
+    const box=r=>{ const x=H[r], need=x.hire>0;
+      return `<div class="hb ${need?"need":"ok"}"><div class="l"><span class="dot" style="background:${col[r]}"></span>${lbl[r]} a contratar</div>
+        <div class="v num">${x.hire}${x.hireR>x.hire?`<small>ou ${x.hireR} com reserva</small>`:""}</div>
+        <div class="f">${need?"":(x.sobra?`Sobra de ${x.sobra} ${plural(x.sobra,"pessoa","pessoas")}`:"Equipe na medida")}</div>
+        <div class="hire-eq">Precisa <b>${x.need}</b> · tem <b>${x.staff}</b> ${plural(x.staff,"ativo","ativos")}</div></div>`; };
+    const tot=H.M.hire+H.O.hire, totR=H.M.hireR+H.O.hireR;
+    const lent=team==="U"?"Inclui o trabalho que hoje é feito por quem vem emprestado da prefeitura e da manutenção, principalmente aos sábados e nos plantões de domingo.":"Inclui o trabalho feito na agenda da prefeitura por quem vem emprestado da UNIFICADA. Sábados e domingos ficam com a UNIFICADA, que não tem agenda própria da prefeitura.";
+    const rows=WEEK_ORDER.map(w=>`<tr><td>${DOW[w]}</td><td class="r">${fmt(H.M.dem[w])}</td><td class="r">${fmt(H.O.dem[w])}</td></tr>`).join("");
+    return `<div class="hire"><h3><span class="dot" style="background:${team==="U"?"var(--mot)":"var(--pref)"}"></span>${TNAME[team]}</h3><p class="sub">${lent}</p>
+      <div class="hire-big">${box("M")}${box("O")}</div>
+      <div class="hire-total ${tot?"need":"ok"}"><span class="n num">${tot}</span><span>${tot?`${plural(tot,"contratação necessária","contratações necessárias")} no total${totR>tot?` (${totR} com reserva para férias)`:""}.`:"Nenhuma contratação necessária: a equipe própria cobre a agenda com as folgas do 5x2."}</span></div>
+      <table class="tbl"><thead><tr><th>Demanda média por dia</th><th class="r">Motoristas</th><th class="r">Operadores</th></tr></thead><tbody>${rows}</tbody></table></div>`; };
+  document.getElementById("hireGrid").innerHTML=card("U")+card("P");
+}
+
 /* =================== EQUIPE =================== */
 function tagFor(p){
   if(p.alt) return `<span class="tag t-fer" title="Férias no período atual. Métricas calculadas com as agendas de ${p.alt.periodo}."><i></i>Métricas de ${p.alt.periodo.replace("/2026","")}</span>`+(p.worked>LIMITE_DIAS?` <span class="tag t-bad"><i></i>${p.worked-LIMITE_DIAS} dias acima</span>`:"");
@@ -1063,7 +1124,7 @@ function renderAll(){
   document.getElementById("lblRole").textContent=state.team==="S"?"Setor":"Função";
   const nAg=PG().agendaDay.filter(Boolean).length;
   document.getElementById("periodo").textContent=`Período de ${days[0].label} a ${days[N-1].label} de 2026 · ${nAg} dias de agenda · ${members().length} pessoas na equipe`;
-  const a=renderKpis(); drawDaily(a); renderLoans(); drawWeek(); renderPlan(); renderSugg(); renderTeam(); renderBoard(); renderAlerts(); renderPairs();
+  const a=renderKpis(); drawDaily(a); renderLoans(); drawWeek(); renderPlan(); renderSugg(); renderHires(); renderTeam(); renderBoard(); renderAlerts(); renderPairs();
 }
 function bindSeg(id,key){ document.querySelectorAll(`#${id} button`).forEach(b=>b.addEventListener("click",()=>{ document.querySelectorAll(`#${id} button`).forEach(x=>x.setAttribute("aria-pressed","false")); b.setAttribute("aria-pressed","true"); state[key]=b.dataset.v; renderAll(); })); }
 bindSeg("fRole","role"); bindSeg("fBase","base");
