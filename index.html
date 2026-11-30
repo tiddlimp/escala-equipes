@@ -336,7 +336,7 @@ details.method li b{color:var(--ink);font-weight:600}
 
     <section id="alertas" class="row r-2b">
       <div class="panel">
-        <div class="ph"><div><h2>Alertas de escala</h2><p>Em 30 dias, um 5x2 rende cerca de 22 dias de trabalho e no máximo 6 dias seguidos. Dias emprestados contam.</p></div><span id="alertSum"></span></div>
+        <div class="ph"><div><h2>Alertas de escala</h2><p id="alertRule">No período, um 5x2 rende cerca de 22 dias de trabalho e no máximo 6 dias seguidos. Dias emprestados contam.</p></div><span id="alertSum"></span></div>
         <ul class="alist" id="alerts"></ul>
       </div>
       <div class="panel">
@@ -348,7 +348,8 @@ details.method li b{color:var(--ink);font-weight:600}
     <details class="method panel">
       <summary>Como os números foram calculados</summary>
       <ul>
-        <li><b>Fontes.</b> 30 agendas da UNIFICADA (29/10 a 27/11/2026), 20 da Prefeitura (segunda a sexta, sem feriados) e 24 da Manutenção / Serralheria (segunda a sábado, sem feriados).</li>
+        <li><b>Período.</b> 25/10 a 24/11/2026, o mês de fechamento da empresa (31 dias).</li>
+        <li><b>Fontes.</b> 31 agendas da UNIFICADA, 20 da Prefeitura (segunda a sexta, sem feriados) e 24 da Manutenção / Serralheria (segunda a sábado, sem feriados).</li>
         <li><b>Manutenção / Serralheria.</b> Todos aparecem na coluna Motorista, então a equipe é dividida por setor: manutenção (escritório, mecânica e coordenação) e serralheria. Quem aparece na agenda sem horário não conta como dia trabalhado.</li>
         <li><b>Quem é de cada equipe.</b> A equipe Prefeitura é a lista de 25 nomes informada pelo RH. A Manutenção / Serralheria são os nomes da agenda dela. Todos os outros são da UNIFICADA.</li>
         <li><b>Emprestado.</b> Quem é da prefeitura e aparece na agenda da UNIFICADA, ou tem "olhar agenda unificada" na agenda da prefeitura, conta como emprestado à UNIFICADA naquele dia. O mesmo vale no sentido contrário.</li>
@@ -368,7 +369,21 @@ details.method li b{color:var(--ink);font-weight:600}
 // Base extraída manualmente dos PDFs da Agenda UNIFICADA.
 // Cada dia: t = trabalhando [motorista, operador]; s = sobreaviso; c = compensação (folga); f = férias.
 // "" = coluna vazia na agenda.
+// Colaboradores que saíram da empresa: o painel ignora estes nomes em todas as agendas.
+const DESLIGADOS = ["DANIELE"];
 const AGENDA = [
+{d:"2026-10-25",
+ t:[["TIAGO","JUAN"],["MILLON","MANOEL"],["WALTER",""],["RONAN",""],["NILSON",""],["JONH",""],["LUCAS",""],["LUCAS DA SILVA",""],["BEZERRA",""],["DEBERSON",""],["IVANILDO",""],["","DANIELE"],["APARECIDO",""],["MARCIO",""],["JERONIMO","DIEGO"]],
+ s:[], c:[], f:[]},
+{d:"2026-10-26",
+ t:[["","KELLI"],["SALUSTIANO",""],["CRISTIANO",""],["REGINALDO","KHAUAN"],["","MATHEUS"],["","ENEAS"],["TELES","GIVANILDO"],["HENRIQUE","JORDAN"],["","DANIELE"],["ADRIANO","GABRIEL"],["RAIMUNDO","PAULO"],["BEZERRA","MANOEL"],["","EDMILSON"],["JUAN",""],["TIAGO",""],["IVANILDO",""],["VINICIUS","JILVAN"],["SILVA",""],["MILLON",""],["RENATO",""],["RICARDO PAGLIARI",""],["LUIZ","SERGIO"],["DOMINGOS",""],["JERONIMO","DIEGO"],["","LEANDRO"]],
+ s:[], c:[["AIRTON",""]], f:[["HELIO",""]]},
+{d:"2026-10-27",
+ t:[["","KELLI"],["MILLON","GABRIEL"],["ADRIANO","JILVAN"],["RENATO",""],["SALUSTIANO",""],["","MATHEUS"],["","ENEAS"],["IVANILDO",""],["BEZERRA","EDMILSON"],["","DANIELE"],["RAIMUNDO","PAULO"],["JUAN","GIVANILDO"],["SILVA",""],["LUIZ","SERGIO"],["TIAGO",""],["TELES","MANOEL"],["AIRTON","JORDAN"],["HENRIQUE",""],["VINICIUS",""],["RICARDO PAGLIARI",""],["DOMINGOS",""],["JERONIMO","DIEGO"],["","KHAUAN"],["","LEANDRO"]],
+ s:[], c:[["REGINALDO",""],["CRISTIANO",""]], f:[["HELIO",""]]},
+{d:"2026-10-28",
+ t:[["","KELLI"],["MILLON","MANOEL"],["ADRIANO","JILVAN"],["CRISTIANO",""],["SALUSTIANO",""],["GEOVA","RENATO"],["FERREIRA","PAULO"],["","MATHEUS"],["","ENEAS"],["IVANILDO",""],["TELES","JUAN"],["","DANIELE"],["RAIMUNDO","GABRIEL"],["SILVA",""],["LUIZ",""],["HENRIQUE","JORDAN"],["REGINALDO","SERGIO"],["AIRTON","GIVANILDO"],["VINICIUS","EDMILSON"],["TIAGO",""],["RICARDO PAGLIARI",""],["","KHAUAN"],["DOMINGOS",""],["DIEGO","JERONIMO"],["","LEANDRO"]],
+ s:[], c:[], f:[["HELIO",""]]},
 {d:"2026-10-29",
  t:[["","KELLI"],["AIRTON","EDMILSON"],["ADRIANO","MANOEL"],["BEZERRA","PAULO"],["HUMBERTO","ALBERTO"],["","RENATO"],["CRISTIANO",""],["SALUSTIANO",""],["","MATHEUS"],["SILVA",""],["MILLON",""],["","ENEAS"],["","DANIELE"],["TELES","GIVANILDO"],["JUAN",""],["RAIMUNDO","GABRIEL"],["HENRIQUE","JORDAN"],["LUIZ",""],["TIAGO",""],["VINICIUS","JILVAN"],["REGINALDO","SERGIO"],["RICARDO PAGLIARI",""],["DOMINGOS",""],["DIEGO","JERONIMO"],["","LEANDRO"],["","KHAUAN"]],
  s:[], c:[], f:[["HELIO",""],["IVANILDO",""]]},
@@ -450,15 +465,6 @@ const AGENDA = [
 {d:"2026-11-24",
  t:[["","PAULA"],["MILLON","EDMILSON"],["ADRIANO","KHAUAN"],["RENATO",""],["SALUSTIANO",""],["","KELLI"],["","ENEAS"],["HELIO",""],["","MATHEUS"],["VINICIUS","GABRIEL"],["TIAGO",""],["SILVA",""],["RAIMUNDO","PAULO"],["HENRIQUE","JORDAN"],["JUAN",""],["RICARDO PAGLIARI",""],["LUIZ","SERGIO"],["DOMINGOS",""],["TELES",""],["AIRTON","CRISTIANO"],["DIEGO","REGINALDO"],["JERONIMO","MANOEL"]],
  s:[], c:[["","JILVAN"],["","GIVANILDO"],["","LEANDRO"]], f:[["IVANILDO",""]]},
-{d:"2026-11-25",
- t:[["","PAULA"],["SALUSTIANO","EDMILSON"],["ADRIANO","KHAUAN"],["RENATO",""],["GABRIEL",""],["","KELLI"],["HELIO",""],["","ENEAS"],["","MATHEUS"],["HENRIQUE",""],["","LEANDRO"],["RAIMUNDO","PAULO"],["LUIZ","SERGIO"],["TIAGO",""],["MILLON","JILVAN"],["JUAN","GIVANILDO"],["","JORDAN"],["RICARDO PAGLIARI",""],["DOMINGOS",""],["TELES",""],["AIRTON","CRISTIANO"],["DIEGO","REGINALDO"],["JERONIMO",""]],
- s:[], c:[["MANOEL",""]], f:[["IVANILDO",""]], a:[["VINICIUS",""]]},
-{d:"2026-11-26",
- t:[["","PAULA"],["SALUSTIANO","EDMILSON"],["ADRIANO","KHAUAN"],["GABRIEL",""],["RENATO",""],["","KELLI"],["","ENEAS"],["HELIO",""],["","MATHEUS"],["HENRIQUE",""],["JORDAN","SERGIO"],["LUIZ",""],["RAIMUNDO","PAULO"],["JUAN","GIVANILDO"],["TIAGO","LEANDRO"],["VINICIUS","JILVAN"],["RICARDO PAGLIARI",""],["DOMINGOS",""],["TELES",""],["AIRTON","CRISTIANO"],["DIEGO","REGINALDO"],["MILLON",""],["JERONIMO","MANOEL"]],
- s:[], c:[], f:[["IVANILDO",""]]},
-{d:"2026-11-27",
- t:[["","PAULA"],["ADRIANO","LEANDRO"],["GEOVA","KHAUAN"],["GABRIEL",""],["RENATO",""],["SALUSTIANO","EDMILSON"],["","KELLI"],["JUAN","GIVANILDO"],["TIAGO",""],["","MATHEUS"],["RICARDO PAGLIARI",""],["VINICIUS","JILVAN"],["HENRIQUE","JORDAN"],["LUIZ","SERGIO"],["RAIMUNDO","PAULO"],["DOMINGOS",""],["HELIO",""],["TELES",""],["MILLON",""],["AIRTON","CRISTIANO"],["DIEGO","REGINALDO"],["JERONIMO","MANOEL"]],
- s:[], c:[["","ENEAS"]], f:[["IVANILDO",""]]},
 ];
 
 </script>
@@ -468,6 +474,15 @@ const AGENDA = [
 // c = compensação; f = férias; x = atestado; af = afastado; a = ausente.
 const EQUIPE_PREFEITURA = ["FERNANDO","DANTAS","WALTER","EMERSON","NILSON","JONH","LUCAS","EDEVALDO","MARCIO","DEBERSON","JONATHANS","ARTHUR","LUCAS DA SILVA","ALBERTO","CARDOSO","FERREIRA","TONINHO","APARECIDO","GEOVA","AVÊDO","BEZERRA","RONAN","HUMBERTO","JAILSON","ARAUJO"];
 const AGENDA_PREFEITURA = [
+{d:"2026-10-26",
+ t:[["DANTAS",""],["FERNANDO",""],["WALTER",""],["RONAN",""],["NILSON",""],["JONH",""],["LUCAS",""],["AVÊDO",""],["MARCIO",""],["DEBERSON",""],["JONATHANS",""],["ARTHUR",""],["LUCAS DA SILVA","ALBERTO"],["CARDOSO",""],["FERREIRA",""],["EDEVALDO","LEANDRO"],["TONINHO",""],["APARECIDO",""]],
+ u:[["BEZERRA",""]], c:[["EMERSON",""],["GEOVA",""],["HUMBERTO",""]], f:[], x:[], af:[["","JAILSON"],["ARAUJO",""]]},
+{d:"2026-10-27",
+ t:[["GEOVA",""],["FERNANDO",""],["WALTER",""],["RONAN",""],["NILSON",""],["JONH",""],["LUCAS",""],["AVÊDO",""],["MARCIO",""],["DEBERSON",""],["JONATHANS",""],["ARTHUR",""],["LUCAS DA SILVA","KHAUAN"],["CARDOSO",""],["EMERSON",""],["EDEVALDO","LEANDRO"],["TONINHO",""],["HUMBERTO",""],["APARECIDO",""]],
+ u:[["BEZERRA",""]], c:[["FERREIRA",""],["DANTAS",""],["","ALBERTO"]], f:[], x:[], af:[["","JAILSON"],["ARAUJO",""]]},
+{d:"2026-10-28",
+ t:[["FERNANDO",""],["DANTAS",""],["WALTER",""],["RONAN",""],["NILSON",""],["JONH",""],["LUCAS",""],["EMERSON",""],["MARCIO",""],["DEBERSON",""],["JONATHANS",""],["ARTHUR",""],["LUCAS DA SILVA","ALBERTO"],["CARDOSO",""],["BEZERRA",""],["EDEVALDO","LEANDRO"],["TONINHO",""],["HUMBERTO",""],["APARECIDO",""],["AVÊDO",""]],
+ u:[["FERREIRA",""],["GEOVA",""]], c:[], f:[], x:[], af:[["","JAILSON"],["ARAUJO",""]]},
 {d:"2026-10-29",
  t:[["FERNANDO",""],["DANTAS",""],["WALTER",""],["RONAN",""],["NILSON",""],["JONH",""],["LUCAS",""],["AVÊDO",""],["MARCIO",""],["EMERSON",""],["JONATHANS",""],["ARTHUR",""],["LUCAS DA SILVA","KHAUAN"],["CARDOSO",""],["FERREIRA",""],["TONINHO",""],["EDEVALDO","LEANDRO"],["DEBERSON",""],["APARECIDO",""]],
  u:[["HUMBERTO","ALBERTO"],["BEZERRA",""]], c:[], f:[], x:[["GEOVA",""]], af:[["","JAILSON"],["ARAUJO",""]]},
@@ -519,33 +534,27 @@ const AGENDA_PREFEITURA = [
 {d:"2026-11-24",
  t:[["FERNANDO",""],["DANTAS",""],["WALTER",""],["EMERSON",""],["NILSON",""],["JONH",""],["EDEVALDO",""],["AVÊDO",""],["MARCIO",""],["GEOVA",""],["JONATHANS",""],["ARTHUR",""],["DEBERSON","ALBERTO"],["APARECIDO",""],["FERREIRA",""],["TONINHO",""],["CARDOSO",""]],
  u:[], c:[["LUCAS",""],["LUCAS DA SILVA",""]], f:[["BEZERRA",""],["RONAN",""],["HUMBERTO",""]], x:[], af:[["","JAILSON"],["ARAUJO",""]]},
-{d:"2026-11-25",
- t:[["FERNANDO",""],["DANTAS",""],["WALTER",""],["GEOVA",""],["EMERSON",""],["JONH",""],["EDEVALDO",""],["AVÊDO",""],["MARCIO",""],["DEBERSON",""],["JONATHANS",""],["ARTHUR",""],["LUCAS DA SILVA","ALBERTO"],["CARDOSO",""],["FERREIRA",""],["TONINHO",""],["LUCAS",""],["APARECIDO",""]],
- u:[], c:[["NILSON",""]], f:[["BEZERRA",""],["RONAN",""],["HUMBERTO",""]], x:[], af:[["","JAILSON"],["ARAUJO",""]]},
-{d:"2026-11-26",
- t:[["EDEVALDO",""],["DANTAS",""],["WALTER",""],["EMERSON",""],["NILSON",""],["GEOVA",""],["LUCAS",""],["AVÊDO",""],["MARCIO",""],["DEBERSON",""],["JONATHANS",""],["ARTHUR",""],["LUCAS DA SILVA","ALBERTO"],["CARDOSO",""],["FERREIRA",""],["TONINHO",""],["FERNANDO",""],["JONH",""],["APARECIDO",""]],
- u:[], c:[], f:[["BEZERRA",""],["RONAN",""],["HUMBERTO",""]], x:[], af:[["","JAILSON"],["ARAUJO",""]]},
-{d:"2026-11-27",
- t:[["FERNANDO",""],["DANTAS",""],["WALTER",""],["EMERSON",""],["NILSON",""],["JONH",""],["LUCAS",""],["EDEVALDO",""],["MARCIO",""],["DEBERSON",""],["JONATHANS",""],["ARTHUR",""],["LUCAS DA SILVA","ALBERTO"],["CARDOSO",""],["FERREIRA",""],["TONINHO",""],["APARECIDO",""]],
- u:[["GEOVA",""]], c:[["AVÊDO",""]], f:[["BEZERRA",""],["RONAN",""],["HUMBERTO",""]], x:[], af:[["","JAILSON"],["ARAUJO",""]]},
 ];
 
 </script>
 <script>
 // Base extraída manualmente dos PDFs da Agenda MANUTENÇÃO / SERRALHERIA (seg a sáb, sem domingos e feriados).
-// t = trabalhando; n = na agenda sem horário (não conta como trabalhado); c = compensação; f = férias; x = atestado.
+// t = trabalhando; n = na agenda sem horário (não conta como trabalhado); c = compensação; f = férias; x = atestado; a = ausente.
 // Setor: M = Manutenção (escritório, mecânica e coordenação); O = Serralheria.
 const SETOR_SERRALHERIA = {ROBSON:"M",MARCOS:"M",FELIPE:"M","JOÃO":"M",CLAUDIO:"M",DAVI:"M",DIMAS:"M",RIBEIRO:"M",JOSE:"M",FARIA:"M",AGUINALDO:"M",FRANCISCO:"M",
   EDUARDO:"O",EDIMALDO:"O",GONZAGA:"O",HERNANDES:"O",IAGO:"O",MEDEIROS:"O",TEIXEIRA:"O",RYAN:"O",SIQUEIRA:"O"};
 (function(){
 const S8=["EDUARDO","EDIMALDO","GONZAGA","HERNANDES","IAGO","MEDEIROS","TEIXEIRA","RYAN"];
 const M10=["ROBSON","DIMAS","FARIA","RIBEIRO","JOSE","MARCOS","FELIPE","JOÃO","CLAUDIO","DAVI"];
-const D=(d,t,o)=>Object.assign({d,t:t.map(n=>[n,""]),n:[],c:[],f:[],x:[]},Object.fromEntries(Object.entries(o||{}).map(([k,v])=>[k,v.map(n=>[n,""])])));
+const D=(d,t,o)=>Object.assign({d,t:t.map(n=>[n,""]),n:[],c:[],f:[],x:[],a:[]},Object.fromEntries(Object.entries(o||{}).map(([k,v])=>[k,v.map(n=>[n,""])])));
 const without=(a,...r)=>a.filter(n=>!r.includes(n));
 const FER={f:["AGUINALDO","SIQUEIRA"]};
 const full=[...M10,"FRANCISCO",...S8];
 const fullNoClaudio=[...without(M10,"CLAUDIO"),"FRANCISCO","AGUINALDO","SIQUEIRA",...S8];
 window.AGENDA_SERRALHERIA=[
+ D("2026-10-26",[...without(M10,"DAVI"),"FRANCISCO",...S8],{n:["DAVI"],...FER}),
+ D("2026-10-27",[...without(M10,"FELIPE"),"FRANCISCO",...without(S8,"MEDEIROS")],{n:["FELIPE"],c:["MEDEIROS"],...FER}),
+ D("2026-10-28",[...M10,"FRANCISCO",...without(S8,"IAGO")],{a:["IAGO"],...FER}),
  D("2026-10-29",full,FER),
  D("2026-10-30",full,FER),
  D("2026-10-31",[...without(M10,"DAVI","FELIPE"),"FRANCISCO",...S8],{n:["DAVI","FELIPE"],...FER}),
@@ -567,9 +576,6 @@ window.AGENDA_SERRALHERIA=[
  D("2026-11-21",without(fullNoClaudio,"DAVI","FELIPE","GONZAGA","DIMAS"),{n:["DAVI","FELIPE"],c:["GONZAGA","DIMAS"]}),
  D("2026-11-23",without(fullNoClaudio,"DAVI","DIMAS"),{n:["DAVI"],c:["DIMAS"]}),
  D("2026-11-24",without(fullNoClaudio,"FELIPE","DIMAS"),{n:["FELIPE"],c:["DIMAS"]}),
- D("2026-11-25",fullNoClaudio),
- D("2026-11-26",fullNoClaudio),
- D("2026-11-27",fullNoClaudio),
 ];
 })();
 
@@ -579,7 +585,7 @@ window.AGENDA_SERRALHERIA=[
 "use strict";
 const FERIADOS={"2026-11-02":"Finados","2026-11-15":"Proclamação da República","2026-11-20":"Consciência Negra"};
 const DOW=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"], DOWL=["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"], WEEK_ORDER=[1,2,3,4,5,6,0];
-const LIMITE_DIAS=22, LIMITE_SEQ=6;
+const LIMITE_SEQ=6;
 const fmt=(n,d=1)=>Number(n).toLocaleString("pt-BR",{maximumFractionDigits:d});
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const title=s=>s.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
@@ -602,6 +608,9 @@ const TCLS={U:"uni",P:"pref",S:"serr"};
 const HERO={U:"var(--mot)",P:"var(--pref)",S:"var(--serr)"};
 
 /* =================== DADOS =================== */
+const OUT_SET=new Set(typeof DESLIGADOS!=="undefined"?DESLIGADOS:[]);
+function scrubDesligados(list){ list.forEach(d=>Object.keys(d).forEach(k=>{ if(Array.isArray(d[k])) d[k]=d[k].map(r=>Array.isArray(r)?r.map(n=>OUT_SET.has(n)?"":n):r).filter(r=>!Array.isArray(r)||r.some(Boolean)); })); }
+[AGENDA,AGENDA_PREFEITURA,AGENDA_SERRALHERIA].forEach(scrubDesligados);
 const PREF=new Set(EQUIPE_PREFEITURA), SERR=new Set(Object.keys(SETOR_SERRALHERIA));
 const home=n=>PREF.has(n)?"P":SERR.has(n)?"S":"U";
 const prefBy=Object.fromEntries(AGENDA_PREFEITURA.map(d=>[d.d,d]));
@@ -609,6 +618,7 @@ const serrBy=Object.fromEntries(AGENDA_SERRALHERIA.map(d=>[d.d,d]));
 const days=AGENDA.slice().sort((a,b)=>a.d<b.d?-1:1).map(x=>{ const [y,m,d]=x.d.split("-").map(Number); const dt=new Date(y,m-1,d);
   return {U:x,P:prefBy[x.d]||null,S:serrBy[x.d]||null,key:x.d,dow:dt.getDay(),dd:d,label:String(d).padStart(2,"0")+"/"+String(m).padStart(2,"0"),fer:FERIADOS[x.d]||null}; });
 const N=days.length;
+const LIMITE_DIAS=Math.round(N*5/7);
 const isWE=d=>d.dow===0||d.dow===6||!!d.fer;               // só para destacar fim de semana nos gráficos
 const isPlantao=d=>d.dow===0||!!d.fer;                      // plantão = domingo e feriado
 const isSat=d=>d.dow===6&&!d.fer;
@@ -633,7 +643,7 @@ days.forEach((d,i)=>{
   const abs={}; const ab=(rows,c)=>(rows||[]).forEach(r=>r.forEach(n=>{ if(n&&(!abs[n]||ABS_PRI[c]>ABS_PRI[abs[n]])) abs[n]=c; }));
   ab(d.U.c,"C"); ab(d.U.f,"F"); ab(d.U.a,"A");
   if(d.P){ ab(d.P.c,"C"); ab(d.P.f,"F"); ab(d.P.x,"X"); ab(d.P.af,"X"); }
-  if(d.S){ ab(d.S.n,"N"); ab(d.S.c,"C"); ab(d.S.f,"F"); ab(d.S.x,"X"); }
+  if(d.S){ ab(d.S.n,"N"); ab(d.S.c,"C"); ab(d.S.f,"F"); ab(d.S.x,"X"); ab(d.S.a,"A"); }
   allNames.forEach(n=>{ const h=home(n); const o=TEAMS.find(t=>t!==h&&at[t].has(n));
     if(o){ status[n][i]="E"; dest[n][i]=o; }
     else if(at[h].has(n)) status[n][i]=(h==="U"&&!uT.has(n))?"S":"T";
@@ -776,7 +786,7 @@ function renderKpis(){
   const avg=f=>idx.length?idx.reduce((s,i)=>s+f(i),0)/idx.length:0;
   const aM=avg(i=>showM()?pg.cnt.M[i]:0), aO=avg(i=>showO()?pg.cnt.O[i]:0), aV=avg(vis), aT=aM+aO+aV;
   const H=ativos(), need=needed(), diff=H-need, acima=members().filter(p=>roleOk(p)&&p.worked>LIMITE_DIAS).length;
-  const baseTxt={all:state.team==="U"?"todos os 30 dias":"dias com agenda",uteis:"seg a sex, sem feriados",sab:"sábados",dom:"domingos e feriados"}[state.base];
+  const baseTxt={all:state.team==="U"?`todos os ${N} dias`:"dias com agenda",uteis:"seg a sex, sem feriados",sab:"sábados",dom:"domingos e feriados"}[state.base];
   const na=!idx.length, t=T();
   document.getElementById("kpis").innerHTML=`
    <div class="kpi hero ${state.team==="P"?"p":state.team==="S"?"s":""}"><div class="kl">Pessoas na agenda por dia, em média</div><div class="kv num">${na?"–":fmt(aT)}</div><div class="kf">${na?"Esta equipe não tem agenda nesses dias":`Base: ${baseTxt} (${idx.length} dias)`}</div>${spark(days.map((d,i)=>pg.agendaDay[i]?val(i):0),300,36,HERO[state.team])}</div>
@@ -1032,7 +1042,7 @@ function renderPairs(){
 
 /* =================== GERAL =================== */
 function renderAll(){
-  const t=T(), rl=RL(); document.getElementById("title").textContent=`Escala da ${t.name}`;
+  const t=T(), rl=RL(); document.getElementById("title").textContent=`Escala da ${t.name}`; document.getElementById("alertRule").textContent=`Em ${N} dias, um 5x2 rende cerca de ${LIMITE_DIAS} dias de trabalho e no máximo ${LIMITE_SEQ} dias seguidos. Dias emprestados contam.`;
   document.getElementById("lblM").textContent=rl.Ms; document.getElementById("lblO").textContent=rl.Os;
   document.getElementById("lblRole").textContent=state.team==="S"?"Setor":"Função";
   const nAg=PG().agendaDay.filter(Boolean).length;
@@ -1062,7 +1072,7 @@ document.getElementById("btnCsv").addEventListener("click",()=>{
 const links=[...document.querySelectorAll(".nav a")];
 const io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting) links.forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+e.target.id)); }),{rootMargin:"-30% 0px -60% 0px"});
 document.querySelectorAll("main section[id]").forEach(s=>io.observe(s));
-document.getElementById("sideFoot").innerHTML=`Fontes: agendas diárias em PDF<br>UNIFICADA, Prefeitura e Manutenção até ${days[N-1].label}/2026`;
+document.getElementById("sideFoot").innerHTML=`Período da empresa: ${days[0].label} a ${days[N-1].label}/2026<br>Fontes: agendas diárias em PDF`;
 let rt; addEventListener("resize",()=>{ clearTimeout(rt); rt=setTimeout(renderAll,120); });
 if(/prefeitura/i.test(location.hash)) setTeam("P");
 else if(/serralheria|manutencao|manutenção/i.test(decodeURIComponent(location.hash))) setTeam("S");

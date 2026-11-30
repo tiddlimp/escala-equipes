@@ -1,6 +1,6 @@
 # Escala das equipes · UNIFICADA, Prefeitura e Manutenção / Serralheria
 
-Painel de escala do Grupo DD Limp (equipes UNIFICADA, Prefeitura e Manutenção / Serralheria) feito a partir das agendas diárias de 29/10 a 27/11/2026.
+Painel de escala do Grupo DD Limp (equipes UNIFICADA, Prefeitura e Manutenção / Serralheria) feito a partir das agendas diárias de 25/10 a 24/11/2026 (período de fechamento da empresa).
 
 ## O que mostra
 
