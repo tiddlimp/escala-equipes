@@ -380,9 +380,12 @@ details.method li b{color:var(--ink);font-weight:600}
       <ul>
         <li><b>Limpeza.</b> Kelli, Matheus e Paula formam a equipe de limpeza. Eles aparecem na agenda da UNIFICADA, mas só entram nos números da aba Limpeza. A Paula foi contratada em 04/11: os dias anteriores não contam como folga nem falta, e as médias da equipe usam só os dias a partir dessa data.</li>
         <li><b>Jovens aprendizes.</b> Davi e Felipe, da manutenção, são jovens aprendizes e já folgam 3 dias por semana. Por isso ficam fora de todos os números: médias, folgas sugeridas, quadro de presença e contratações.</li>
+        <li><b>Silva.</b> Supervisor da UNIFICADA, está afastado e fica fora de todos os números.</li>
+        <li><b>Toninho.</b> Da equipe Prefeitura, também fica fora de todos os números, a pedido da empresa.</li>
         <li><b>Período.</b> 25/10 a 24/11/2026, o mês de fechamento da empresa (31 dias).</li>
         <li><b>Ivanildo.</b> Estava de férias no período atual, então os dias trabalhados, a sequência, as compensações, o alerta e a folga sugerida dele usam as agendas de 25/09 a 24/10/2026. Nas médias por dia continua valendo o que está na agenda do período atual.</li>
         <li><b>Fontes.</b> 31 agendas da UNIFICADA, 20 da Prefeitura (segunda a sexta, sem feriados) e 24 da Manutenção / Serralheria (segunda a sábado, sem feriados).</li>
+        <li><b>Supervisores.</b> Helio, Luiz, Ivanildo, Raimundo e Teles (UNIFICADA), Arthur e Bezerra (Prefeitura), Francisco (serralheria) e Robson (manutenção) são supervisores. O Robson mantém a folga fixa do escritório e o Francisco reveza em volta dela. A folga deles é dividida só entre os supervisores da mesma equipe, sem entrar na conta dos outros funcionários, e os outros funcionários também não entram na conta deles.</li>
         <li><b>Escritório da manutenção.</b> Robson, Marcos e João têm folga fixa no sábado e no domingo. Eles ficam fora da divisão automática de folgas da equipe.</li>
         <li><b>Manutenção / Serralheria.</b> Todos aparecem na coluna Motorista, então a equipe é dividida por setor: manutenção (escritório, mecânica e coordenação) e serralheria. Quem aparece na agenda sem horário não conta como dia trabalhado.</li>
         <li><b>Quem é de cada equipe.</b> A equipe Prefeitura é a lista de 25 nomes informada pelo RH. A Manutenção / Serralheria são os nomes da agenda dela. Todos os outros são da UNIFICADA.</li>
@@ -405,8 +408,11 @@ details.method li b{color:var(--ink);font-weight:600}
 // "" = coluna vazia na agenda.
 // Colaboradores que saíram da empresa: o painel ignora estes nomes em todas as agendas.
 const DESLIGADOS = ["DANIELE","CLAUDIO"];
-// Jovens aprendizes: já folgam 3 dias por semana, então ficam fora de todas as métricas, médias, folgas e contratações.
-const FORA_DAS_METRICAS = ["DAVI","FELIPE"];
+// Fora de todas as métricas, médias, folgas e contratações:
+// Davi e Felipe (jovens aprendizes, já folgam 3 dias por semana), Toninho (prefeitura, pedido da empresa) e Silva (supervisor afastado).
+const FORA_DAS_METRICAS = ["DAVI","FELIPE","TONINHO","SILVA"];
+// Supervisores: a folga deles é dividida só entre os supervisores da mesma equipe, sem entrar na divisão dos outros funcionários.
+const SUPERVISORES = ["HELIO","LUIZ","IVANILDO","RAIMUNDO","TELES","ARTHUR","BEZERRA","FRANCISCO","ROBSON"];
 // Colaboradores de férias no período atual: as métricas individuais usam outro período (pasta própria de agendas).
 // T = trabalhou · C = compensação · "" = não aparece na agenda.
 const METRICAS_OUTRO_PERIODO = {
@@ -584,7 +590,7 @@ const AGENDA_PREFEITURA = [
 // Base extraída manualmente dos PDFs da Agenda MANUTENÇÃO / SERRALHERIA (seg a sáb, sem domingos e feriados).
 // t = trabalhando; n = na agenda sem horário (não conta como trabalhado); c = compensação; f = férias; x = atestado; a = ausente.
 // Setor: M = Manutenção (escritório, mecânica e coordenação); O = Serralheria.
-const SETOR_SERRALHERIA = {ROBSON:"M",MARCOS:"M",FELIPE:"M","JOÃO":"M",CLAUDIO:"M",DAVI:"M",DIMAS:"M",RIBEIRO:"M",JOSE:"M",FARIA:"M",AGUINALDO:"M",FRANCISCO:"M",
+const SETOR_SERRALHERIA = {ROBSON:"M",MARCOS:"M",FELIPE:"M","JOÃO":"M",CLAUDIO:"M",DAVI:"M",DIMAS:"M",RIBEIRO:"M",JOSE:"M",FARIA:"M",AGUINALDO:"M",FRANCISCO:"O",
   EDUARDO:"O",EDIMALDO:"O",GONZAGA:"O",HERNANDES:"O",IAGO:"O",MEDEIROS:"O",TEIXEIRA:"O",RYAN:"O",SIQUEIRA:"O"};
 // Escritório da manutenção: folga fixa (0 = domingo, 6 = sábado). Ficam fora da divisão automática de folgas da equipe.
 // Nas agendas eles só folgavam no domingo; o sábado foi definido pela empresa.
@@ -752,20 +758,28 @@ const PAGES={U:buildPage("U"),P:buildPage("P"),S:buildPage("S"),L:buildPage("L")
    3) Cada pessoa recebe o par de dias com maior afinidade (onde ela já costuma folgar) + bônus para folgas seguidas,
       respeitando a cota. Se não couber, fica com o melhor par possível e o dia é marcado como acima da cota. */
 const FIXA=typeof FOLGA_FIXA!=="undefined"?FOLGA_FIXA:{};
+const SUP=new Set(typeof SUPERVISORES!=="undefined"?SUPERVISORES:[]);
 const consecutive=(a,b)=>((a-b+7)%7===1)||((b-a+7)%7===1);
 function buildSuggestions(pg){
   const out={}, quota={};
-  ["M","O"].forEach(role=>{
-    const mem=pg.people.filter(p=>p.kind==="member"&&p.role===role&&p.worked>0&&!FIXA[p.name]);
-    const H=mem.length; if(!H) return;
+  // Supervisores formam um grupo próprio: a demanda deles é quantos supervisores trabalharam em cada dia,
+  // e eles saem da conta de motoristas e operadores.
+  const sups=pg.people.filter(p=>p.kind==="member"&&SUP.has(p.name)), wk=pg.team==="U"?["T","S"]:["T","S","E"];
+  const supOn=(i,role)=>sups.filter(p=>(role==null||p.role===role)&&wk.includes(p.st[i])).length;
+  [{key:"M",role:"M"},{key:"O",role:"O"},{key:"SUP",sup:true}].forEach(g=>{ const role=g.role;
+    const mem=pg.people.filter(p=>p.kind==="member"&&p.worked>0&&!FIXA[p.name]&&(g.sup?SUP.has(p.name):p.role===role&&!SUP.has(p.name)));
+    // Supervisor com folga fixa (ex.: Robson, escritório) já ocupa os dias dele: os outros supervisores revezam em volta.
+    const pre=g.sup?pg.people.filter(p=>p.kind==="member"&&p.worked>0&&FIXA[p.name]&&SUP.has(p.name)):[];
+    const H=mem.length+pre.length; if(!mem.length) return;
     const dem={}; WEEK_ORDER.forEach(w=>{ const idx=days.map((d,i)=>i).filter(i=>days[i].dow===w&&!days[i].fer&&i>=startIdx[pg.team]);
-      const f=i=>pg.cnt[role][i]+pg.cnt["V"+role][i]+(pg.team!=="U"?pg.cnt["OUT"+role][i]:0);
+      const f=g.sup?(i=>supOn(i)):(i=>Math.max(0,pg.cnt[role][i]+pg.cnt["V"+role][i]+(pg.team!=="U"?pg.cnt["OUT"+role][i]:0)-supOn(i,role)));
       dem[w]=idx.length?idx.reduce((s,i)=>s+f(i),0)/idx.length:0; });
     const rows=WEEK_ORDER.map(w=>({w,slack:Math.max(0,H-Math.ceil(dem[w]))})), tot=2*H, sl=rows.reduce((s,r)=>s+r.slack,0);
     rows.forEach(r=>{ r.raw=sl?Math.min(tot,sl)*r.slack/sl:0; r.cap=Math.min(r.slack,Math.floor(r.raw)); });
     let rest=Math.min(tot,sl)-rows.reduce((s,r)=>s+r.cap,0); rows.slice().sort((a,b)=>(b.raw-b.cap)-(a.raw-a.cap)).forEach(r=>{ if(rest>0&&r.cap<r.slack){r.cap++;rest--;} });
-    const cap={}; rows.forEach(r=>cap[r.w]=r.cap); quota[role]={...cap};
+    const cap={}; rows.forEach(r=>cap[r.w]=r.cap); quota[g.key]={...cap};
     const offs={}; WEEK_ORDER.forEach(w=>offs[w]=0);
+    pre.forEach(p=>FIXA[p.name].forEach(w=>{ cap[w]--; offs[w]++; }));
     const short=w=>{ const need=Math.ceil(dem[w]); return need?Math.max(0,need-(H-offs[w]-1))/need:0; };
     // afinidade: com que frequência a pessoa NÃO trabalhou naquele dia da semana (compensação pesa mais)
     const aff=p=>{ const a={}, DD=p.alt?p.alt.days:days, SS=p.alt?p.alt.st:p.st; WEEK_ORDER.forEach(w=>{ let n=0,s=0; DD.forEach((d,i)=>{ if(d.dow!==w||d.fer) return; const st=SS[i]; if(st==="F"||st==="X"||st==="NC") return; n++; if(st==="C") s+=1.5; else if(st===""||st==="A"||st==="N") s+=1; }); a[w]=n?Math.min(1,s/n):0; }); return a; };
@@ -785,7 +799,7 @@ function buildSuggestions(pg){
       if(used.length) reasons.push(`já costuma folgar ${used.map(w=>(w===0||w===6?"aos ":"às ")+DOWL[w].toLowerCase()+"s").join(" e ")}`);
       if(consecutive(best[0],best[1])) reasons.unshift("folgas seguidas");
       if(!used.length&&!over.length) reasons.push("dias com sobra de pessoal");
-      out[p.name]={days:best,over,reason:(p.alt?"com base em "+p.alt.periodo+" · ":"")+reasons.join(" · "),habit:habit[0]};
+      out[p.name]={days:best,over,reason:(g.sup?"supervisor: dividida entre os supervisores · ":"")+(p.alt?"com base em "+p.alt.periodo+" · ":"")+reasons.join(" · "),habit:habit[0]};
     });
   });
   pg.people.filter(p=>p.kind==="member"&&p.worked>0&&FIXA[p.name]).forEach(p=>{ out[p.name]={days:FIXA[p.name].slice(),over:[],reason:"escritório da manutenção · folga fixa no fim de semana",habit:0}; });
