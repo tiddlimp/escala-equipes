@@ -379,6 +379,7 @@ details.method li b{color:var(--ink);font-weight:600}
       <summary>Como os números foram calculados</summary>
       <ul>
         <li><b>Limpeza.</b> Kelli, Matheus e Paula formam a equipe de limpeza. Eles aparecem na agenda da UNIFICADA, mas só entram nos números da aba Limpeza. A Paula foi contratada em 04/11: os dias anteriores não contam como folga nem falta, e as médias da equipe usam só os dias a partir dessa data.</li>
+        <li><b>Jovens aprendizes.</b> Davi e Felipe, da manutenção, são jovens aprendizes e já folgam 3 dias por semana. Por isso ficam fora de todos os números: médias, folgas sugeridas, quadro de presença e contratações.</li>
         <li><b>Período.</b> 25/10 a 24/11/2026, o mês de fechamento da empresa (31 dias).</li>
         <li><b>Ivanildo.</b> Estava de férias no período atual, então os dias trabalhados, a sequência, as compensações, o alerta e a folga sugerida dele usam as agendas de 25/09 a 24/10/2026. Nas médias por dia continua valendo o que está na agenda do período atual.</li>
         <li><b>Fontes.</b> 31 agendas da UNIFICADA, 20 da Prefeitura (segunda a sexta, sem feriados) e 24 da Manutenção / Serralheria (segunda a sábado, sem feriados).</li>
@@ -403,6 +404,8 @@ details.method li b{color:var(--ink);font-weight:600}
 // "" = coluna vazia na agenda.
 // Colaboradores que saíram da empresa: o painel ignora estes nomes em todas as agendas.
 const DESLIGADOS = ["DANIELE"];
+// Jovens aprendizes: já folgam 3 dias por semana, então ficam fora de todas as métricas, médias, folgas e contratações.
+const FORA_DAS_METRICAS = ["DAVI","FELIPE"];
 // Colaboradores de férias no período atual: as métricas individuais usam outro período (pasta própria de agendas).
 // T = trabalhou · C = compensação · "" = não aparece na agenda.
 const METRICAS_OUTRO_PERIODO = {
@@ -648,10 +651,10 @@ const TCLS={U:"uni",P:"pref",S:"serr",L:"limp"};
 const HERO={U:"var(--mot)",P:"var(--pref)",S:"var(--serr)",L:"var(--limp)"};
 
 /* =================== DADOS =================== */
-const OUT_SET=new Set(typeof DESLIGADOS!=="undefined"?DESLIGADOS:[]);
+const OUT_SET=new Set([...(typeof DESLIGADOS!=="undefined"?DESLIGADOS:[]),...(typeof FORA_DAS_METRICAS!=="undefined"?FORA_DAS_METRICAS:[])]);
 function scrubDesligados(list){ list.forEach(d=>Object.keys(d).forEach(k=>{ if(Array.isArray(d[k])) d[k]=d[k].map(r=>Array.isArray(r)?r.map(n=>OUT_SET.has(n)?"":n):r).filter(r=>!Array.isArray(r)||r.some(Boolean)); })); }
 [AGENDA,AGENDA_PREFEITURA,AGENDA_SERRALHERIA].forEach(scrubDesligados);
-const PREF=new Set(EQUIPE_PREFEITURA), SERR=new Set(Object.keys(SETOR_SERRALHERIA));
+const PREF=new Set(EQUIPE_PREFEITURA), SERR=new Set(Object.keys(SETOR_SERRALHERIA).filter(n=>!OUT_SET.has(n)));
 const LIMP=new Set(EQUIPE_LIMPEZA);
 const home=n=>LIMP.has(n)?"L":PREF.has(n)?"P":SERR.has(n)?"S":"U";
 const prefBy=Object.fromEntries(AGENDA_PREFEITURA.map(d=>[d.d,d]));
@@ -669,7 +672,7 @@ const setOf=rows=>{const s=new Set();(rows||[]).forEach(r=>r.forEach(n=>n&&s.add
 const roleWork={}, roleAny={}, mark=(map,m,o)=>{ if(m) map[m]="M"; if(o&&!map[o]) map[o]="O"; };
 days.forEach(d=>{ [d.U.t,d.U.s,d.P&&d.P.t,d.P&&d.P.u].forEach(rs=>(rs||[]).forEach(r=>mark(roleWork,r[0],r[1])));
   [d.U.c,d.U.f,d.U.a,d.P&&d.P.c,d.P&&d.P.f,d.P&&d.P.x,d.P&&d.P.af].forEach(rs=>(rs||[]).forEach(r=>mark(roleAny,r[0],r[1]))); });
-const allNames=new Set([...Object.keys(roleWork),...Object.keys(roleAny),...EQUIPE_PREFEITURA,...SERR]);
+const allNames=new Set([...Object.keys(roleWork),...Object.keys(roleAny),...EQUIPE_PREFEITURA,...SERR].filter(n=>!OUT_SET.has(n)));
 const roleOf=n=>roleWork[n]||roleAny[n]||"O";
 const memberRole=n=>home(n)==="S"?(SETOR_SERRALHERIA[n]||"M"):home(n)==="L"?"O":roleOf(n);
 
