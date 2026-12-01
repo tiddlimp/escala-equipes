@@ -383,6 +383,7 @@ details.method li b{color:var(--ink);font-weight:600}
         <li><b>Período.</b> 25/10 a 24/11/2026, o mês de fechamento da empresa (31 dias).</li>
         <li><b>Ivanildo.</b> Estava de férias no período atual, então os dias trabalhados, a sequência, as compensações, o alerta e a folga sugerida dele usam as agendas de 25/09 a 24/10/2026. Nas médias por dia continua valendo o que está na agenda do período atual.</li>
         <li><b>Fontes.</b> 31 agendas da UNIFICADA, 20 da Prefeitura (segunda a sexta, sem feriados) e 24 da Manutenção / Serralheria (segunda a sábado, sem feriados).</li>
+        <li><b>Escritório da manutenção.</b> Robson, Marcos e João têm folga fixa no sábado e no domingo. Eles ficam fora da divisão automática de folgas da equipe.</li>
         <li><b>Manutenção / Serralheria.</b> Todos aparecem na coluna Motorista, então a equipe é dividida por setor: manutenção (escritório, mecânica e coordenação) e serralheria. Quem aparece na agenda sem horário não conta como dia trabalhado.</li>
         <li><b>Quem é de cada equipe.</b> A equipe Prefeitura é a lista de 25 nomes informada pelo RH. A Manutenção / Serralheria são os nomes da agenda dela. Todos os outros são da UNIFICADA.</li>
         <li><b>Emprestado.</b> Quem é da prefeitura e aparece na agenda da UNIFICADA, ou tem "olhar agenda unificada" na agenda da prefeitura, conta como emprestado à UNIFICADA naquele dia. O mesmo vale no sentido contrário.</li>
@@ -403,7 +404,7 @@ details.method li b{color:var(--ink);font-weight:600}
 // Cada dia: t = trabalhando [motorista, operador]; s = sobreaviso; c = compensação (folga); f = férias.
 // "" = coluna vazia na agenda.
 // Colaboradores que saíram da empresa: o painel ignora estes nomes em todas as agendas.
-const DESLIGADOS = ["DANIELE"];
+const DESLIGADOS = ["DANIELE","CLAUDIO"];
 // Jovens aprendizes: já folgam 3 dias por semana, então ficam fora de todas as métricas, médias, folgas e contratações.
 const FORA_DAS_METRICAS = ["DAVI","FELIPE"];
 // Colaboradores de férias no período atual: as métricas individuais usam outro período (pasta própria de agendas).
@@ -585,6 +586,9 @@ const AGENDA_PREFEITURA = [
 // Setor: M = Manutenção (escritório, mecânica e coordenação); O = Serralheria.
 const SETOR_SERRALHERIA = {ROBSON:"M",MARCOS:"M",FELIPE:"M","JOÃO":"M",CLAUDIO:"M",DAVI:"M",DIMAS:"M",RIBEIRO:"M",JOSE:"M",FARIA:"M",AGUINALDO:"M",FRANCISCO:"M",
   EDUARDO:"O",EDIMALDO:"O",GONZAGA:"O",HERNANDES:"O",IAGO:"O",MEDEIROS:"O",TEIXEIRA:"O",RYAN:"O",SIQUEIRA:"O"};
+// Escritório da manutenção: folga fixa (0 = domingo, 6 = sábado). Ficam fora da divisão automática de folgas da equipe.
+// Nas agendas eles só folgavam no domingo; o sábado foi definido pela empresa.
+const FOLGA_FIXA = {ROBSON:[6,0], MARCOS:[6,0], "JOÃO":[6,0]};
 (function(){
 const S8=["EDUARDO","EDIMALDO","GONZAGA","HERNANDES","IAGO","MEDEIROS","TEIXEIRA","RYAN"];
 const M10=["ROBSON","DIMAS","FARIA","RIBEIRO","JOSE","MARCOS","FELIPE","JOÃO","CLAUDIO","DAVI"];
@@ -747,11 +751,12 @@ const PAGES={U:buildPage("U"),P:buildPage("P"),S:buildPage("S"),L:buildPage("L")
    2) Cota de folgas por dia = sobra de pessoal (pessoas da função − demanda), distribuída pelo maior resto.
    3) Cada pessoa recebe o par de dias com maior afinidade (onde ela já costuma folgar) + bônus para folgas seguidas,
       respeitando a cota. Se não couber, fica com o melhor par possível e o dia é marcado como acima da cota. */
+const FIXA=typeof FOLGA_FIXA!=="undefined"?FOLGA_FIXA:{};
 const consecutive=(a,b)=>((a-b+7)%7===1)||((b-a+7)%7===1);
 function buildSuggestions(pg){
   const out={}, quota={};
   ["M","O"].forEach(role=>{
-    const mem=pg.people.filter(p=>p.kind==="member"&&p.role===role&&p.worked>0);
+    const mem=pg.people.filter(p=>p.kind==="member"&&p.role===role&&p.worked>0&&!FIXA[p.name]);
     const H=mem.length; if(!H) return;
     const dem={}; WEEK_ORDER.forEach(w=>{ const idx=days.map((d,i)=>i).filter(i=>days[i].dow===w&&!days[i].fer&&i>=startIdx[pg.team]);
       const f=i=>pg.cnt[role][i]+pg.cnt["V"+role][i]+(pg.team!=="U"?pg.cnt["OUT"+role][i]:0);
@@ -783,6 +788,7 @@ function buildSuggestions(pg){
       out[p.name]={days:best,over,reason:(p.alt?"com base em "+p.alt.periodo+" · ":"")+reasons.join(" · "),habit:habit[0]};
     });
   });
+  pg.people.filter(p=>p.kind==="member"&&p.worked>0&&FIXA[p.name]).forEach(p=>{ out[p.name]={days:FIXA[p.name].slice(),over:[],reason:"escritório da manutenção · folga fixa no fim de semana",habit:0}; });
   pg.people.filter(p=>p.kind==="member"&&p.worked===0).forEach(p=>{ out[p.name]={days:[],over:[],reason:p.afa?"afastado no período":p.fer?"de férias no período":"sem registros",habit:null}; });
   pg.sugg=out; pg.quota=quota;
 }
