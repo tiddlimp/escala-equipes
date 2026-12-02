@@ -380,6 +380,7 @@ details.method li b{color:var(--ink);font-weight:600}
     <details class="method panel">
       <summary>Como os números foram calculados</summary>
       <ul>
+        <li><b>Folgas da UNIFICADA.</b> Todos da UNIFICADA, supervisores incluídos, folgam no domingo. Quem trabalhar no domingo recebe plantão, como já acontece hoje. A segunda folga fica entre segunda e sexta: cada dia útil recebe folgas conforme a sobra de pessoal (pessoas da função menos a demanda média do dia), dando preferência aos dias em que a pessoa já costuma folgar. Sábado não entra como folga.</li>
         <li><b>Gilson.</b> Novo motorista da UNIFICADA. Ainda não aparece nas agendas: entra na conta da equipe e recebe folga nos dias que sobram.</li>
         <li><b>Equipe JM.</b> Henrique e Jordan são auxiliares de manutenção da Equipe JM. Eles aparecem na agenda da UNIFICADA, mas só entram nos números da aba JM. Michael e Alexsandro são novos auxiliares e ainda não aparecem nas agendas: entram na conta da equipe e recebem folga nos dias que sobram.</li>
         <li><b>Limpeza.</b> Kelli, Matheus e Paula formam a equipe de limpeza. Eles aparecem na agenda da UNIFICADA, mas só entram nos números da aba Limpeza. A Paula foi contratada em 04/11: os dias anteriores não contam como folga nem falta, e as médias da equipe usam só os dias a partir dessa data.</li>
@@ -784,28 +785,32 @@ function buildSuggestions(pg){
     const dem={}; WEEK_ORDER.forEach(w=>{ const idx=days.map((d,i)=>i).filter(i=>days[i].dow===w&&!days[i].fer&&i>=startIdx[pg.team]);
       const f=g.sup?(i=>supOn(i)):(i=>Math.max(0,pg.cnt[role][i]+pg.cnt["V"+role][i]+(pg.team!=="U"?pg.cnt["OUT"+role][i]:0)-supOn(i,role)));
       dem[w]=idx.length?idx.reduce((s,i)=>s+f(i),0)/idx.length:0; });
-    const rows=WEEK_ORDER.map(w=>({w,slack:Math.max(0,H-Math.ceil(dem[w]))})), tot=2*H, sl=rows.reduce((s,r)=>s+r.slack,0);
+    // UNIFICADA: todos folgam no domingo (quem trabalhar recebe plantão) e ganham mais 1 folga de segunda a sexta,
+    // distribuída pela sobra de pessoal de cada dia útil. Sábado não entra como folga.
+    const UDOM=pg.team==="U", FDAYS=UDOM?[1,2,3,4,5]:WEEK_ORDER;
+    const rows=FDAYS.map(w=>({w,slack:Math.max(0,H-Math.ceil(dem[w]))})), tot=UDOM?H:2*H, sl=rows.reduce((s,r)=>s+r.slack,0);
     rows.forEach(r=>{ r.raw=sl?Math.min(tot,sl)*r.slack/sl:0; r.cap=Math.min(r.slack,Math.floor(r.raw)); });
     let rest=Math.min(tot,sl)-rows.reduce((s,r)=>s+r.cap,0); rows.slice().sort((a,b)=>(b.raw-b.cap)-(a.raw-a.cap)).forEach(r=>{ if(rest>0&&r.cap<r.slack){r.cap++;rest--;} });
-    const cap={}; rows.forEach(r=>cap[r.w]=r.cap); quota[g.key]={...cap};
+    const cap={}; WEEK_ORDER.forEach(w=>cap[w]=0); rows.forEach(r=>cap[r.w]=r.cap); if(UDOM) cap[0]=H; quota[g.key]={...cap};
     const offs={}; WEEK_ORDER.forEach(w=>offs[w]=0);
     pre.forEach(p=>FIXA[p.name].forEach(w=>{ cap[w]--; offs[w]++; }));
     const short=w=>{ const need=Math.ceil(dem[w]); return need?Math.max(0,need-(H-offs[w]-1))/need:0; };
     // afinidade: com que frequência a pessoa NÃO trabalhou naquele dia da semana (compensação pesa mais)
     const aff=p=>{ const a={}; if(NOVO.has(p.name)){ WEEK_ORDER.forEach(w=>a[w]=0); return a; } const DD=p.alt?p.alt.days:days, SS=p.alt?p.alt.st:p.st; WEEK_ORDER.forEach(w=>{ let n=0,s=0; DD.forEach((d,i)=>{ if(d.dow!==w||d.fer) return; const st=SS[i]; if(st==="F"||st==="X"||st==="NC") return; n++; if(st==="C") s+=1.5; else if(st===""||st==="A"||st==="N") s+=1; }); a[w]=n?Math.min(1,s/n):0; }); return a; };
     const order=mem.map(p=>({p,a:aff(p)})).sort((x,y)=>y.p.worked-x.p.worked||x.p.name.localeCompare(y.p.name));
-    const pairs=[]; for(let i=0;i<7;i++) for(let j=i+1;j<7;j++) pairs.push([WEEK_ORDER[i],WEEK_ORDER[j]]);
+    const pairs=[]; if(UDOM) FDAYS.forEach(w=>pairs.push([0,w])); else for(let i=0;i<7;i++) for(let j=i+1;j<7;j++) pairs.push([WEEK_ORDER[i],WEEK_ORDER[j]]);
     order.forEach(({p,a})=>{
       const sc=([x,y])=>a[x]+a[y]+(consecutive(x,y)?0.35:0)+0.02*((cap[x]||0)+(cap[y]||0))/H;
       let best=null,bs=-1e9; pairs.forEach(pr=>{ if(cap[pr[0]]>0&&cap[pr[1]]>0){ const s=sc(pr); if(s>bs){bs=s;best=pr;} } });
       let over=[];
-      if(!best){ pairs.forEach(pr=>{ const s=sc(pr)-10*(short(pr[0])+short(pr[1])); if(s>bs){bs=s;best=pr;} }); over=best.filter(w=>!(cap[w]>0)); }
+      if(!best){ pairs.forEach(pr=>{ const s=sc(pr)-10*pr.filter(w=>!(UDOM&&w===0)).reduce((t,w)=>t+short(w),0); if(s>bs){bs=s;best=pr;} }); over=best.filter(w=>!(cap[w]>0)); }
       best=best.slice(); best.forEach(w=>{ cap[w]--; offs[w]++; });
       best.sort((x,y)=>WEEK_ORDER.indexOf(x)-WEEK_ORDER.indexOf(y));
       if(best[0]===1&&best[1]===0) best.reverse();
       const habit=WEEK_ORDER.filter(w=>a[w]>=0.5).sort((x,y)=>a[y]-a[x]);
       const reasons=[];
-      const used=best.filter(w=>a[w]>=0.5);
+      if(UDOM) reasons.push("domingo fixo (se trabalhar, é plantão)");
+      const used=best.filter(w=>a[w]>=0.5&&!(UDOM&&w===0));
       if(used.length) reasons.push(`já costuma folgar ${used.map(w=>(w===0||w===6?"aos ":"às ")+DOWL[w].toLowerCase()+"s").join(" e ")}`);
       if(consecutive(best[0],best[1])) reasons.unshift("folgas seguidas");
       if(!used.length&&!over.length) reasons.push("dias com sobra de pessoal");
@@ -971,8 +976,8 @@ function renderLoans(){
 /* =================== SEMANA E FOLGAS =================== */
 const TEAM_NOTE={
   U:{week:"Inclui quem veio emprestado de outras equipes. Feriados ficam fora desta média.",
-     plan:" A demanda inclui quem veio da prefeitura. Com equipe própria suficiente, esse reforço deixa de ser necessário.",
-     sugg:""},
+     plan:" Na UNIFICADA todos folgam no domingo: quem trabalhar recebe plantão, como hoje, por isso o domingo não entra na conta de cobertura. A segunda folga fica de segunda a sexta, nos dias com mais sobra de pessoal. A demanda inclui quem veio da prefeitura.",
+     sugg:" Na UNIFICADA a primeira folga é sempre o domingo (quem trabalhar recebe plantão) e a segunda fica de segunda a sexta, conforme a sobra de pessoal de cada dia. Sábado não entra como folga."},
   P:{week:"Soma o trabalho na agenda da prefeitura e os empréstimos à UNIFICADA: sábados e plantões de domingo. A prefeitura não tem agenda própria aos sábados e domingos.",
      plan:" Sábados e domingos não têm agenda da prefeitura, mas parte da equipe trabalha na UNIFICADA aos sábados e nos plantões de domingo.",
      sugg:" No fim de semana, considera quem a UNIFICADA costuma pedir aos sábados e nos plantões de domingo."},
@@ -1015,7 +1020,7 @@ function renderPlan(){
   document.getElementById("tblPlan").innerHTML=`<thead><tr><th>Dia</th><th class="r">Demanda média</th><th class="r">Folgas sugeridas</th><th class="r">Ficam disponíveis</th></tr></thead><tbody>`+
     rows.map(r=>`<tr><td>${DOWL[r.w]}</td><td class="r">${fmt(r.d)}</td><td class="r"><span class="prog"><b>${r.off}</b><span class="b"><i style="width:${r.off/maxOff*100}%;background:var(--folga)"></i></span></span></td><td class="r">${H-r.off}</td></tr>`).join("")+
     `</tbody><tfoot><tr><td>Semana</td><td class="r">${fmt(rows.reduce((s,r)=>s+r.d,0))}</td><td class="r">${rows.reduce((s,r)=>s+r.off,0)}</td><td></td></tr></tfoot>`;
-  const short=rows.filter(r=>H-r.off<r.need);
+  const short=rows.filter(r=>H-r.off<r.need&&!(state.team==="U"&&r.w===0));
   document.getElementById("insPlan").innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.5 10 17l9-10"/></svg><div>Base de <b>${H} pessoas da equipe</b> com 2 folgas cada, ou seja, ${tot} folgas por semana. `+(short.length?`<span style="color:var(--alerta)">Com essas folgas, faltam pessoas em ${short.length===7?"todos os dias":short.length+" "+plural(short.length,"dia","dias")}: ${short.map(r=>`${DOW[r.w]} ${r.need-(H-r.off)}`).join(", ")}.</span>`:"Todos os dias ficam cobertos.")+TEAM_NOTE[state.team].plan+`</div>`;
 }
 
@@ -1027,7 +1032,8 @@ function renderSugg(){
   document.getElementById("suggStrip").innerHTML=WEEK_ORDER.map(w=>{
     const off=act.filter(p=>(pg.sugg[p.name]?.days||[]).includes(w));
     const offM=off.filter(p=>p.role==="M").length, offO=off.length-offM, avail=H-off.length, need=Math.round(wa[w].tot);
-    return `<div class="wd${avail<need?" warn":""}" title="${DOWL[w]}: ${off.length} de folga, ${avail} disponíveis para uma demanda média de ${fmt(wa[w].tot)}"><b>${DOWL[w]}</b><div class="n num">${off.length}<small>de folga</small></div><div class="muted">${avail} disponíveis · precisa ${fmt(wa[w].tot,0)}</div><div class="mini-bar"><i style="flex:${offM};background:var(--mot)"></i><i style="flex:${offO};background:var(--ope)"></i><i style="flex:${Math.max(0,avail)};background:transparent"></i></div></div>`; }).join("");
+    const plantao=state.team==="U"&&w===0;
+    return `<div class="wd${avail<need&&!plantao?" warn":""}" title="${DOWL[w]}: ${off.length} de folga, ${avail} disponíveis para uma demanda média de ${fmt(wa[w].tot)}"><b>${DOWL[w]}</b><div class="n num">${off.length}<small>de folga</small></div><div class="muted">${plantao?`coberto por plantão · precisa ${fmt(wa[w].tot,0)}`:`${avail} disponíveis · precisa ${fmt(wa[w].tot,0)}`}</div><div class="mini-bar"><i style="flex:${offM};background:var(--mot)"></i><i style="flex:${offO};background:var(--ope)"></i><i style="flex:${Math.max(0,avail)};background:transparent"></i></div></div>`; }).join("");
   document.getElementById("suggLegend").innerHTML=`<span><i class="sw" style="background:var(--ok-soft);box-shadow:inset 0 0 0 1px var(--ok)"></i>Folga sugerida</span><span><i class="sw" style="background:var(--atencao-soft);box-shadow:inset 0 0 0 1px var(--atencao)"></i>Dia já no limite de folgas</span>`;
   const list=mem.filter(qOk).sort((a,b)=>{ const sa=pg.sugg[a.name]?.days||[], sb=pg.sugg[b.name]?.days||[];
     if(!sa.length!==!sb.length) return sa.length?-1:1;
