@@ -380,7 +380,7 @@ details.method li b{color:var(--ink);font-weight:600}
     <details class="method panel">
       <summary>Como os números foram calculados</summary>
       <ul>
-        <li><b>Folga no domingo para todos.</b> Em todas as equipes, supervisores incluídos, todos folgam no domingo. Quem trabalhar no domingo recebe plantão, como já acontece hoje. A segunda folga fica entre segunda e sábado: cada dia recebe folgas conforme a sobra de pessoal (pessoas da função menos a demanda média do dia), dando preferência aos dias em que a pessoa já costuma folgar. Na UNIFICADA, por enquanto, a segunda folga fica só entre segunda e sexta (sábado não). O escritório da manutenção tem folga fixa (Robson sábado e domingo, João domingo e segunda, Marcos domingo e terça).</li>
+        <li><b>Folga no domingo para todos.</b> Em todas as equipes, supervisores incluídos, todos folgam no domingo. Quem trabalhar no domingo recebe plantão, como já acontece hoje. A segunda folga fica entre segunda e sábado: cada dia recebe folgas conforme a sobra de pessoal (pessoas da função menos a demanda média do dia), dando preferência aos dias em que a pessoa já costuma folgar. Na UNIFICADA, por enquanto, a segunda folga fica só entre segunda e sexta (sábado não), e a sexta, que tem muito serviço, só recebe as folgas que não couberem de segunda a quinta. Algumas folgas foram definidas pela empresa: Lucas e Lucas da Silva domingo e segunda, Bezerra domingo e terça, Jilvan domingo e quarta, Eneas domingo e quinta. Elas ocupam a vaga do dia e os outros da mesma função revezam em volta. O escritório da manutenção tem folga fixa (Robson sábado e domingo, João domingo e segunda, Marcos domingo e terça).</li>
         <li><b>Gilson.</b> Novo motorista da UNIFICADA. Ainda não aparece nas agendas: entra na conta da equipe e recebe folga nos dias que sobram.</li>
         <li><b>Equipe JM.</b> Henrique e Jordan são auxiliares de manutenção da Equipe JM. Eles aparecem na agenda da UNIFICADA, mas só entram nos números da aba JM. Michael e Alexsandro são novos auxiliares e ainda não aparecem nas agendas: entram na conta da equipe e recebem folga nos dias que sobram.</li>
         <li><b>Limpeza.</b> Kelli, Matheus e Paula formam a equipe de limpeza. Eles aparecem na agenda da UNIFICADA, mas só entram nos números da aba Limpeza. A Paula foi contratada em 04/11: os dias anteriores não contam como folga nem falta, e as médias da equipe usam só os dias a partir dessa data.</li>
@@ -768,6 +768,9 @@ const PAGES={U:buildPage("U"),P:buildPage("P"),S:buildPage("S"),L:buildPage("L")
    3) Cada pessoa recebe o par de dias com maior afinidade (onde ela já costuma folgar) + bônus para folgas seguidas,
       respeitando a cota. Se não couber, fica com o melhor par possível e o dia é marcado como acima da cota. */
 const FIXA=typeof FOLGA_FIXA!=="undefined"?FOLGA_FIXA:{};
+// Folgas definidas pela empresa (0 = domingo, 1 = segunda ... 6 = sábado). Entram na conta da equipe:
+// ocupam a vaga do dia e os outros da mesma função revezam em volta.
+const DEF={"LUCAS DA SILVA":[0,1], LUCAS:[0,1], BEZERRA:[0,2], JILVAN:[0,3], ENEAS:[0,4]};
 const SUP=new Set(typeof SUPERVISORES!=="undefined"?SUPERVISORES:[]);
 const NOVO=new Set(typeof NOVOS_SEM_AGENDA!=="undefined"?NOVOS_SEM_AGENDA:[]);
 const consecutive=(a,b)=>((a-b+7)%7===1)||((b-a+7)%7===1);
@@ -778,9 +781,11 @@ function buildSuggestions(pg){
   const sups=pg.people.filter(p=>p.kind==="member"&&SUP.has(p.name)), wk=pg.team==="U"?["T","S"]:["T","S","E"];
   const supOn=(i,role)=>sups.filter(p=>(role==null||p.role===role)&&wk.includes(p.st[i])).length;
   [{key:"M",role:"M"},{key:"O",role:"O"},{key:"SUP",sup:true}].forEach(g=>{ const role=g.role;
-    const mem=pg.people.filter(p=>p.kind==="member"&&(p.worked>0||NOVO.has(p.name))&&!FIXA[p.name]&&(g.sup?SUP.has(p.name):p.role===role&&!SUP.has(p.name)));
-    // Supervisor com folga fixa (ex.: Robson, escritório) já ocupa os dias dele: os outros supervisores revezam em volta.
-    const pre=g.sup?pg.people.filter(p=>p.kind==="member"&&p.worked>0&&FIXA[p.name]&&SUP.has(p.name)):[];
+    const inG=p=>g.sup?SUP.has(p.name):p.role===role&&!SUP.has(p.name);
+    const mem=pg.people.filter(p=>p.kind==="member"&&(p.worked>0||NOVO.has(p.name))&&!FIXA[p.name]&&!DEF[p.name]&&inG(p));
+    // Folga já definida pela empresa (DEF) e supervisor com folga fixa (ex.: Robson, escritório) ocupam os dias deles:
+    // os outros da mesma função revezam em volta.
+    const pre=pg.people.filter(p=>p.kind==="member"&&(p.worked>0||NOVO.has(p.name))&&inG(p)&&(DEF[p.name]||(g.sup&&FIXA[p.name])));
     const H=mem.length+pre.length; if(!mem.length) return;
     const dem={}; WEEK_ORDER.forEach(w=>{ const idx=days.map((d,i)=>i).filter(i=>days[i].dow===w&&!days[i].fer&&i>=startIdx[pg.team]);
       const f=g.sup?(i=>supOn(i)):(i=>Math.max(0,pg.cnt[role][i]+pg.cnt["V"+role][i]+(pg.team!=="U"?pg.cnt["OUT"+role][i]:0)-supOn(i,role)));
@@ -788,12 +793,21 @@ function buildSuggestions(pg){
     // Todas as equipes: todos folgam no domingo (quem trabalhar recebe plantão) e ganham mais 1 folga,
     // distribuída pela sobra de pessoal de cada dia: de segunda a sábado; na UNIFICADA só de segunda a sexta (sábado não, por enquanto).
     const DOMFIX=true, FDAYS=pg.team==="U"?[1,2,3,4,5]:[1,2,3,4,5,6];
-    const rows=FDAYS.map(w=>({w,slack:Math.max(0,H-Math.ceil(dem[w]))})), tot=DOMFIX?H:2*H, sl=rows.reduce((s,r)=>s+r.slack,0);
-    rows.forEach(r=>{ r.raw=sl?Math.min(tot,sl)*r.slack/sl:0; r.cap=Math.min(r.slack,Math.floor(r.raw)); });
-    let rest=Math.min(tot,sl)-rows.reduce((s,r)=>s+r.cap,0); rows.slice().sort((a,b)=>(b.raw-b.cap)-(a.raw-a.cap)).forEach(r=>{ if(rest>0&&r.cap<r.slack){r.cap++;rest--;} });
+    const rows=FDAYS.map(w=>({w,slack:Math.max(0,H-Math.ceil(dem[w]))})), tot=DOMFIX?H:2*H;
+    // Divide n folgas entre as linhas, proporcional à sobra de cada dia (maior resto). Devolve quantas couberam.
+    const alloc=(rs,n)=>{ const sl=rs.reduce((s,r)=>s+r.slack,0), m=Math.min(n,sl);
+      rs.forEach(r=>{ r.raw=sl?m*r.slack/sl:0; r.cap=Math.min(r.slack,Math.floor(r.raw)); });
+      let rest=m-rs.reduce((s,r)=>s+r.cap,0); rs.slice().sort((a,b)=>(b.raw-b.cap)-(a.raw-a.cap)).forEach(r=>{ if(rest>0&&r.cap<r.slack){r.cap++;rest--;} });
+      return rs.reduce((s,r)=>s+r.cap,0); };
+    // UNIFICADA: sexta tem muito serviço. As folgas vão primeiro de segunda a quinta; só o que não couber vai para a sexta.
+    if(pg.team==="U"){ const fri=rows.filter(r=>r.w===5), rest4=rows.filter(r=>r.w!==5); const put=alloc(rest4,tot); alloc(fri,tot-put); }
+    else alloc(rows,tot);
     const cap={}; WEEK_ORDER.forEach(w=>cap[w]=0); rows.forEach(r=>cap[r.w]=r.cap); if(DOMFIX) cap[0]=H; quota[g.key]={...cap};
     const offs={}; WEEK_ORDER.forEach(w=>offs[w]=0);
-    pre.forEach(p=>FIXA[p.name].forEach(w=>{ cap[w]--; offs[w]++; }));
+    pre.forEach(p=>{ const dd=(DEF[p.name]||FIXA[p.name]).slice(), over=dd.filter(w=>w!==0&&!(cap[w]>0));
+      dd.forEach(w=>{ cap[w]--; offs[w]++; });
+      dd.sort((x,y)=>WEEK_ORDER.indexOf(x)-WEEK_ORDER.indexOf(y)); if(dd[0]===1&&dd[1]===0) dd.reverse();
+      if(DEF[p.name]) out[p.name]={days:dd,over,reason:(g.sup?"supervisor · ":"")+"folga definida pela empresa",habit:null}; });
     const short=w=>{ const need=Math.ceil(dem[w]); return need?Math.max(0,need-(H-offs[w]-1))/need:0; };
     // afinidade: com que frequência a pessoa NÃO trabalhou naquele dia da semana (compensação pesa mais)
     const aff=p=>{ const a={}; if(NOVO.has(p.name)){ WEEK_ORDER.forEach(w=>a[w]=0); return a; } const DD=p.alt?p.alt.days:days, SS=p.alt?p.alt.st:p.st; WEEK_ORDER.forEach(w=>{ let n=0,s=0; DD.forEach((d,i)=>{ if(d.dow!==w||d.fer) return; const st=SS[i]; if(st==="F"||st==="X"||st==="NC") return; n++; if(st==="C") s+=1.5; else if(st===""||st==="A"||st==="N") s+=1; }); a[w]=n?Math.min(1,s/n):0; }); return a; };
@@ -803,7 +817,8 @@ function buildSuggestions(pg){
       const sc=([x,y])=>a[x]+a[y]+(consecutive(x,y)?0.35:0)+0.02*((cap[x]||0)+(cap[y]||0))/H;
       let best=null,bs=-1e9; pairs.forEach(pr=>{ if(cap[pr[0]]>0&&cap[pr[1]]>0){ const s=sc(pr); if(s>bs){bs=s;best=pr;} } });
       let over=[];
-      if(!best){ pairs.forEach(pr=>{ const s=sc(pr)-10*pr.filter(w=>!(DOMFIX&&w===0)).reduce((t,w)=>t+short(w),0); if(s>bs){bs=s;best=pr;} }); over=best.filter(w=>!(cap[w]>0)); }
+      // Sem vaga em nenhum dia: vai para o dia com menos falta de gente. Na UNIFICADA a sexta fica de fora.
+      if(!best){ pairs.forEach(pr=>{ if(pg.team==="U"&&pr.includes(5)) return; const s=sc(pr)-10*pr.filter(w=>!(DOMFIX&&w===0)).reduce((t,w)=>t+short(w),0); if(s>bs){bs=s;best=pr;} }); over=best.filter(w=>!(cap[w]>0)); }
       best=best.slice(); best.forEach(w=>{ cap[w]--; offs[w]++; });
       best.sort((x,y)=>WEEK_ORDER.indexOf(x)-WEEK_ORDER.indexOf(y));
       if(best[0]===1&&best[1]===0) best.reverse();
@@ -976,8 +991,8 @@ function renderLoans(){
 /* =================== SEMANA E FOLGAS =================== */
 const TEAM_NOTE={
   U:{week:"Inclui quem veio emprestado de outras equipes. Feriados ficam fora desta média.",
-     plan:" Na UNIFICADA todos folgam no domingo: quem trabalhar recebe plantão, como hoje, por isso o domingo não entra na conta de cobertura. A segunda folga fica de segunda a sexta, nos dias com mais sobra de pessoal. A demanda inclui quem veio da prefeitura.",
-     sugg:" Na UNIFICADA a primeira folga é sempre o domingo (quem trabalhar recebe plantão) e a segunda fica de segunda a sexta, conforme a sobra de pessoal de cada dia. Sábado não entra como folga."},
+     plan:" Na UNIFICADA todos folgam no domingo: quem trabalhar recebe plantão, como hoje, por isso o domingo não entra na conta de cobertura. A segunda folga fica de segunda a quinta, nos dias com mais sobra de pessoal; a sexta tem muito serviço e só recebe o que não couber nos outros dias. A demanda inclui quem veio da prefeitura.",
+     sugg:" Na UNIFICADA a primeira folga é sempre o domingo (quem trabalhar recebe plantão) e a segunda fica de segunda a quinta, conforme a sobra de pessoal de cada dia. A sexta só recebe as folgas que não couberem nos outros dias, e o sábado não entra. Jilvan (quarta) e Eneas (quinta) têm a folga definida pela empresa."},
   P:{week:"Soma o trabalho na agenda da prefeitura e os empréstimos à UNIFICADA: sábados e plantões de domingo. A prefeitura não tem agenda própria aos sábados e domingos.",
      plan:" Todos folgam no domingo: quem for chamado para o plantão de domingo na UNIFICADA recebe plantão. A segunda folga fica de segunda a sábado, nos dias com mais sobra de pessoal, considerando os sábados emprestados à UNIFICADA.",
      sugg:" A primeira folga é sempre o domingo (quem trabalhar recebe plantão) e a segunda fica de segunda a sábado, considerando quem a UNIFICADA costuma pedir aos sábados."},
